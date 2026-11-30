@@ -1,0 +1,49 @@
+{
+  "name": "agent-workflow-studio",
+  "displayName": "Agent Studio",
+  "description": "A visual, read-only view of your existing VS Code agent sessions.",
+  "version": "0.3.0",
+  "publisher": "local-agent-studio",
+  "engines": {
+    "vscode": "^1.146.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onCommand:agentStudio.open"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "agentStudio.open",
+        "title": "Agent Studio: Open"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p . && esbuild src/extension.ts src/agentHost.ts --bundle --platform=node --format=cjs --external:vscode --outdir=dist --sourcemap",
+    "watch": "esbuild src/extension.ts src/agentHost.ts --bundle --platform=node --format=cjs --external:vscode --outdir=dist --sourcemap --watch",
+    "test": "npm run compile && node --test tests/*.test.cjs",
+    "check:web": "node --check media/officeLayout.js && node --check media/studio.js",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package --allow-missing-repository"
+  },
+  "dependencies": {
+    "@microsoft/agent-host-protocol": "1.1.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.95.0",
+    "@types/ws": "^8.18.1",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  },
+  "license": "MIT"
+}

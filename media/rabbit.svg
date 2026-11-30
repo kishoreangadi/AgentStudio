@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200">
+  <defs>
+    <linearGradient id="fur" x1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e2e8f1"/></linearGradient>
+    <linearGradient id="coat" x1="0" x2="1" y2="1"><stop stop-color="#c1aff3"/><stop offset="1" stop-color="#8f80c9"/></linearGradient>
+  </defs>
+  <ellipse cx="80" cy="188" rx="48" ry="8" fill="#334d68" opacity=".22"/>
+  <g stroke="#47536b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 160 53 179q0 8 11 8h10l2-22M88 165l2 15q1 7 12 7h10l-4-25" fill="#f2f3f6"/>
+    <path d="M52 179q8-4 18-1l4 6q0 4-15 4-10 0-7-9ZM89 180q8-4 19-1l5 5q0 4-15 4-10 0-9-8Z" fill="#8275ab"/>
+    <path d="M48 132q4-18 29-19h12q24 1 28 19l-4 35q-29 12-61 0Z" fill="url(#coat)"/>
+    <path d="M50 133q-13 1-17 17-2 7 4 9 6 2 10-6l8-11M115 133q12 1 16 17 2 7-4 9-6 2-9-6l-7-11" fill="#b9a7e8"/>
+    <path d="M65 119q13 13 29 0" fill="#f4eaff"/>
+    <path d="M78 127v23m7-23v23" stroke="#efe7ff" stroke-width="2"/>
+    <path d="M43 69Q35 40 38 17q1-10 9-10 14 1 19 24l5 31M91 62l5-31q5-23 19-24 8 0 9 10 3 23-5 52" fill="url(#fur)"/>
+    <path d="M47 20q4-5 9 5l7 31-14 4q-5-23-2-40ZM115 20q-4-5-9 5l-7 31 14 4q5-23 2-40Z" fill="#f3c6d1" stroke="none"/>
+    <path d="M29 79q0-29 25-35 12-4 27-1 15-3 28 1 24 6 24 35 0 27-18 37-15 9-34 5-19 4-34-5Q29 106 29 79Z" fill="url(#fur)"/>
+    <path d="M57 78q0-6 4-6t4 6q0 5-4 5t-4-5ZM97 78q0-6 4-6t4 6q0 5-4 5t-4-5Z" fill="#34445a" stroke="none"/>
+    <ellipse cx="48" cy="92" rx="9" ry="5" fill="#f3c7d0" stroke="none"/><ellipse cx="114" cy="92" rx="9" ry="5" fill="#f3c7d0" stroke="none"/>
+    <path d="M75 91q6-4 12 0-1 5-6 5t-6-5Z" fill="#d98799" stroke="none"/>
+    <path d="M81 96q-1 6-7 6m7-6q1 6 7 6" fill="none" stroke="#9b8991" stroke-width="2"/>
+    <path d="m34 94 13 2m-11 5 12-2m68-3 13-2m-13 5 12 2" stroke="#b6bdc9" stroke-width="1.5"/>
+  </g>
+  <path d="M49 61q7-8 17-9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+</svg>
