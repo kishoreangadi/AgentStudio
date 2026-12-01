@@ -7537,6 +7537,7 @@ function getWebviewHtml(webview, extensionUri) {
           </div>
           <p id="details-empty" class="details-empty">No sessions to show in this scope.</p>
           <p class="details-footnote">All character actions and speech are illustrative. Lines show parent/subagent relationships, not conversations.</p>
+          <p class="details-footnote">Developed by Angadi Kishore Kumar</p>
         </aside>
       </div>
 

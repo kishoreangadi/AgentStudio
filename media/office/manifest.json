@@ -1,0 +1,237 @@
+{
+  "pack": "agent-studio-office",
+  "atlas": {
+    "columns": 6,
+    "rows": 4,
+    "width": 1536,
+    "height": 1024,
+    "cellWidth": 256,
+    "cellHeight": 256
+  },
+  "assets": {
+    "workstation_desk": {
+      "row": 0,
+      "column": 0,
+      "x": 0,
+      "y": 0,
+      "width": 256,
+      "height": 256
+    },
+    "office_chair": {
+      "row": 0,
+      "column": 1,
+      "x": 256,
+      "y": 0,
+      "width": 256,
+      "height": 256
+    },
+    "laptop": {
+      "row": 0,
+      "column": 2,
+      "x": 512,
+      "y": 0,
+      "width": 256,
+      "height": 256
+    },
+    "privacy_divider": {
+      "row": 0,
+      "column": 3,
+      "x": 768,
+      "y": 0,
+      "width": 256,
+      "height": 256
+    },
+    "drawer_pedestal": {
+      "row": 0,
+      "column": 4,
+      "x": 1024,
+      "y": 0,
+      "width": 256,
+      "height": 256
+    },
+    "bookshelf": {
+      "row": 0,
+      "column": 5,
+      "x": 1280,
+      "y": 0,
+      "width": 256,
+      "height": 256
+    },
+    "collaboration_table": {
+      "row": 1,
+      "column": 0,
+      "x": 0,
+      "y": 256,
+      "width": 256,
+      "height": 256
+    },
+    "whiteboard": {
+      "row": 1,
+      "column": 1,
+      "x": 256,
+      "y": 256,
+      "width": 256,
+      "height": 256
+    },
+    "coffee_counter": {
+      "row": 1,
+      "column": 2,
+      "x": 512,
+      "y": 256,
+      "width": 256,
+      "height": 256
+    },
+    "coffee_machine": {
+      "row": 1,
+      "column": 3,
+      "x": 768,
+      "y": 256,
+      "width": 256,
+      "height": 256
+    },
+    "mug": {
+      "row": 1,
+      "column": 4,
+      "x": 1024,
+      "y": 256,
+      "width": 256,
+      "height": 256
+    },
+    "waste_bin": {
+      "row": 1,
+      "column": 5,
+      "x": 1280,
+      "y": 256,
+      "width": 256,
+      "height": 256
+    },
+    "lounge_chair_left": {
+      "row": 2,
+      "column": 0,
+      "x": 0,
+      "y": 512,
+      "width": 256,
+      "height": 256
+    },
+    "lounge_chair_right": {
+      "row": 2,
+      "column": 1,
+      "x": 256,
+      "y": 512,
+      "width": 256,
+      "height": 256
+    },
+    "side_table": {
+      "row": 2,
+      "column": 2,
+      "x": 512,
+      "y": 512,
+      "width": 256,
+      "height": 256
+    },
+    "rug": {
+      "row": 2,
+      "column": 3,
+      "x": 768,
+      "y": 512,
+      "width": 256,
+      "height": 256
+    },
+    "floor_plant": {
+      "row": 2,
+      "column": 4,
+      "x": 1024,
+      "y": 512,
+      "width": 256,
+      "height": 256
+    },
+    "desk_plant": {
+      "row": 2,
+      "column": 5,
+      "x": 1280,
+      "y": 512,
+      "width": 256,
+      "height": 256
+    },
+    "wall_straight": {
+      "row": 3,
+      "column": 0,
+      "x": 0,
+      "y": 768,
+      "width": 256,
+      "height": 256
+    },
+    "wall_corner": {
+      "row": 3,
+      "column": 1,
+      "x": 256,
+      "y": 768,
+      "width": 256,
+      "height": 256
+    },
+    "doorway_wall": {
+      "row": 3,
+      "column": 2,
+      "x": 512,
+      "y": 768,
+      "width": 256,
+      "height": 256
+    },
+    "floor_platform": {
+      "row": 3,
+      "column": 3,
+      "x": 768,
+      "y": 768,
+      "width": 256,
+      "height": 256
+    },
+    "expansion_tile": {
+      "row": 3,
+      "column": 4,
+      "x": 1024,
+      "y": 768,
+      "width": 256,
+      "height": 256
+    },
+    "decor_cluster": {
+      "row": 3,
+      "column": 5,
+      "x": 1280,
+      "y": 768,
+      "width": 256,
+      "height": 256
+    }
+  },
+  "suggestedZones": {
+    "workstation": [
+      "workstation_desk",
+      "office_chair",
+      "laptop",
+      "privacy_divider",
+      "drawer_pedestal"
+    ],
+    "collaboration": [
+      "collaboration_table",
+      "whiteboard"
+    ],
+    "coffee": [
+      "coffee_counter",
+      "coffee_machine",
+      "mug",
+      "waste_bin"
+    ],
+    "rest": [
+      "lounge_chair_left",
+      "lounge_chair_right",
+      "side_table",
+      "rug"
+    ],
+    "structure": [
+      "wall_straight",
+      "wall_corner",
+      "doorway_wall",
+      "floor_platform",
+      "expansion_tile"
+    ]
+  }
+}

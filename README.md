@@ -2,10 +2,12 @@
 
 Agent Studio is a visual, read-only view of **existing** VS Code agent sessions. It does not create, run, pause, or orchestrate agents. The illustrated characters represent sessions and subagents reported by VS Code's local Agent Host; their actions do not represent actual conversations or handoffs.
 
+Developed by Angadi Kishore Kumar.
+
 ## Install and open
 
 1. Use VS Code 1.146 or later on the desktop, with the Agents window and its local Agent Host available.
-2. In Extensions, choose **Extensions > Install from VSIX...** and select `agent-workflow-studio-0.3.6.vsix`. Reload VS Code if prompted.
+2. In Extensions, choose **Extensions > Install from VSIX...** and select `agent-workflow-studio-0.3.10.vsix`. Reload VS Code if prompted.
 3. Run **Agent Studio: Open** from the Command Palette, or select **Agent Studio** in the status bar.
 
 Open the existing Agents window using **Open Agents**. The office grows to provide a workstation for each visible session or subagent; subagents are labeled on the canvas. Select a character to inspect its status, host-supplied activity, and reported parent or subagents. **Open existing session** navigates to that session in VS Code. Drag the canvas to pan, scroll or use the buttons to zoom, and use **Details** to browse the full list.

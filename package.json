@@ -2,8 +2,9 @@
   "name": "agent-workflow-studio",
   "displayName": "Agent Studio",
   "description": "A visual, read-only view of your existing VS Code agent sessions.",
-  "version": "0.3.6",
+  "version": "0.3.10",
   "publisher": "local-agent-studio",
+  "author": "Angadi Kishore Kumar",
   "engines": {
     "vscode": "^1.146.0"
   },

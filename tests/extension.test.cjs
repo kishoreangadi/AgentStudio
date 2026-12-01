@@ -136,6 +136,7 @@ test('monitor lifecycle coalesces refreshes and opens only known existing sessio
     registered.get('agentStudio.open')();
     assert.equal(reveals, 1);
     assert.match(panel.webview.html, /Content-Security-Policy/);
+    assert.match(panel.webview.html, /Developed by Angadi Kishore Kumar/);
     const layoutScript = panel.webview.html.indexOf('/media/officeLayout.js');
     const studioScript = panel.webview.html.indexOf('/media/studio.js');
     assert.ok(layoutScript >= 0 && studioScript > layoutScript, 'the layout must load before the studio');
