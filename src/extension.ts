@@ -1,5 +1,10 @@
 import * as vscode from 'vscode';
-import { collectStudioSnapshot, resolveAgentCli, StudioSnapshot } from './agentHost';
+import foxManifest from '../media/fox/manifest.json';
+import gorillaManifest from '../media/gorilla/manifest.json';
+import pandaManifest from '../media/panda/manifest.json';
+import penguinManifest from '../media/penguin/manifest.json';
+import rabbitManifest from '../media/rabbit/manifest.json';
+import { collectStudioSnapshot, resolveAgentCli, studioWorkspace, type StudioWorkspace } from './agentHost';
 
 const REFRESH_INTERVAL_MS = 5_000;
 
@@ -38,13 +43,37 @@ export function activate(context: vscode.ExtensionContext): void {
     let inFlight = false;
     let pending = false;
     let revision = 0;
-    let allWorkspaces = workspaceFolders().length === 0;
+    let selectedScope = workspaceFolders().length ? 'current' : 'all';
+    let discoveredWorkspaces: StudioWorkspace[] = [];
+    let knownWorkspaces = new Map<string, StudioWorkspace>();
     let knownSessions = new Set<string>();
 
     const post = (message: object): void => {
       if (!disposed) {
         void currentPanel.webview.postMessage(message);
       }
+    };
+
+    const postScope = (): void => {
+      const selectedWorkspace = knownWorkspaces.get(selectedScope);
+      const available = [...discoveredWorkspaces, ...workspaceFolders().map(studioWorkspace)];
+      if (selectedWorkspace) available.push(selectedWorkspace);
+      knownWorkspaces = new Map(available.map(workspace => [workspace.id, workspace]));
+      const workspaces = [...knownWorkspaces.values()].sort((a, b) =>
+        a.name.localeCompare(b.name) || a.directory.localeCompare(b.directory));
+      const names = new Map<string, number>();
+      for (const workspace of workspaces) names.set(workspace.name, (names.get(workspace.name) ?? 0) + 1);
+      post({
+        type: 'scope', selected: selectedScope,
+        options: [
+          { id: 'current', label: 'This workspace', disabled: workspaceFolders().length === 0 },
+          { id: 'all', label: 'All workspaces' },
+          ...workspaces.map(workspace => ({
+            id: workspace.id,
+            label: (names.get(workspace.name) ?? 0) > 1 ? workspace.directory : workspace.name
+          }))
+        ]
+      });
     };
 
     const refresh = async (): Promise<void> => {
@@ -60,12 +89,24 @@ export function activate(context: vscode.ExtensionContext): void {
       const currentRevision = revision;
       try {
         const cli = resolveAgentCli(vscode.env.appRoot, process.execPath);
-        const snapshot: StudioSnapshot = await collectStudioSnapshot(
+        let folders = selectedScope === 'all' ? [] : workspaceFolders();
+        if (selectedScope !== 'current' && selectedScope !== 'all') {
+          const workspace = knownWorkspaces.get(selectedScope);
+          if (!workspace) {
+            output.appendLine('The selected workspace is no longer available.');
+            post({ type: 'error', message: 'The selected workspace is no longer available. Choose another workspace or refresh.' });
+            return;
+          }
+          folders = [workspace.directory];
+        }
+        const { workspaces, ...snapshot } = await collectStudioSnapshot(
           cli,
-          workspaceFolders(),
-          allWorkspaces
+          folders,
+          selectedScope === 'all'
         );
         if (!disposed && !paused && currentRevision === revision) {
+          discoveredWorkspaces = workspaces;
+          postScope();
           knownSessions = new Set(snapshot.agents.map((agent) => agent.sessionResource));
           post({ type: 'snapshot', snapshot });
         }
@@ -97,11 +138,11 @@ export function activate(context: vscode.ExtensionContext): void {
       if (!message || typeof message !== 'object' || !('type' in message)) {
         return;
       }
-      const data = message as { type: unknown; paused?: unknown; all?: unknown; sessionResource?: unknown };
+      const data = message as { type: unknown; paused?: unknown; scope?: unknown; sessionResource?: unknown };
       switch (data.type) {
         case 'ready':
           started = true;
-          post({ type: 'scope', all: allWorkspaces, hasWorkspace: workspaceFolders().length > 0 });
+          postScope();
           post({ type: 'paused', paused });
           void refresh();
           break;
@@ -122,14 +163,20 @@ export function activate(context: vscode.ExtensionContext): void {
           }
           break;
         case 'scope':
-          if (typeof data.all === 'boolean' && workspaceFolders().length > 0) {
-            allWorkspaces = data.all;
-            revision++;
-            knownSessions.clear();
-            post({ type: 'scope', all: allWorkspaces, hasWorkspace: true });
-            if (!paused) {
-              void refresh();
-            }
+          if (typeof data.scope !== 'string') break;
+          if ((data.scope === 'current' && workspaceFolders().length === 0) ||
+              (data.scope !== 'current' && data.scope !== 'all' && !knownWorkspaces.has(data.scope))) {
+            void vscode.window.showWarningMessage('This workspace is no longer available. Refresh Agent Studio.');
+            postScope();
+            break;
+          }
+          if (data.scope === selectedScope) break;
+          selectedScope = data.scope;
+          revision++;
+          knownSessions.clear();
+          postScope();
+          if (!paused) {
+            void refresh();
           }
           break;
         case 'openAgents':
@@ -178,12 +225,10 @@ export function activate(context: vscode.ExtensionContext): void {
     });
     const workspaceChange = vscode.workspace.onDidChangeWorkspaceFolders(() => {
       const hasWorkspace = workspaceFolders().length > 0;
-      if (!hasWorkspace) {
-        allWorkspaces = true;
-      }
+      if (!hasWorkspace && selectedScope === 'current') selectedScope = 'all';
       revision++;
       knownSessions.clear();
-      post({ type: 'scope', all: allWorkspaces, hasWorkspace });
+      postScope();
       if (started && !paused) {
         void refresh();
       }
@@ -225,7 +270,7 @@ function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): stri
   <link rel="stylesheet" href="${asset('studio.css')}">
   <title>Agent Studio</title>
 </head>
-<body data-fox="${asset('fox.svg')}" data-rabbit="${asset('rabbit.svg')}" data-panda="${asset('panda.svg')}" data-penguin="${asset('penguin.svg')}" data-desk="${asset('desk.svg')}">
+<body data-fox-frames="${asset('fox/webp')}" data-rabbit-frames="${asset('rabbit/webp')}" data-panda-frames="${asset('panda/webp')}" data-penguin-frames="${asset('penguin/webp')}" data-gorilla-frames="${asset('gorilla/webp')}" data-desk="${asset('desk.svg')}">
   <main class="app">
     <header class="topbar">
       <div class="brand">
@@ -236,7 +281,10 @@ function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): stri
       <div class="connection" id="connection"><span class="live-dot"></span><span id="connection-label">Connecting</span></div>
       <p class="header-description">A live view of your existing agents</p>
       <div class="header-actions">
-        <button id="scope" class="button subtle" title="Switch between this workspace and all local workspaces">This workspace</button>
+        <select id="scope" class="button workspace-select" aria-label="Workspace" title="Choose a workspace to view">
+          <option value="current">This workspace</option>
+          <option value="all">All workspaces</option>
+        </select>
         <button id="pause" class="button icon-button" title="Pause visual updates (does not pause agents)" aria-label="Pause visual updates">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12M13 4v12"/></svg>
         </button>
@@ -285,7 +333,7 @@ function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): stri
 
       <div id="notice" class="notice" role="status" hidden></div>
       <div id="empty" class="empty-card" hidden>
-        <div class="empty-symbol" aria-hidden="true">✦</div>
+        <div class="empty-symbol" aria-hidden="true">âœ¦</div>
         <h2 id="empty-title">No existing sessions yet</h2>
         <p id="empty-description">Agent Studio watches the agents already running in VS Code. Open Agents to get started.</p>
         <button id="empty-open" class="button primary">Open Agents</button>
@@ -296,7 +344,7 @@ function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): stri
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12M7 3v14"/></svg> Details <span id="details-count">0</span>
         </button>
         <aside id="details-panel" class="details-panel" aria-label="Agent details" hidden>
-          <div class="details-header"><div><h2>Agent details</h2><p id="details-subtitle">Existing local sessions</p></div><button id="details-close" class="close-button" aria-label="Close details">×</button></div>
+          <div class="details-header"><div><h2>Agent details</h2><p id="details-subtitle">Existing local sessions</p></div><button id="details-close" class="close-button" aria-label="Close details">Ã—</button></div>
           <div id="agent-list" class="agent-list"></div>
           <div id="selected-details" class="selected-details" hidden>
             <div class="detail-heading">SELECTED AGENT</div>
@@ -308,10 +356,10 @@ function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): stri
               <div class="detail-heading">RELATED AGENTS</div>
               <div id="team-list" class="team-list"></div>
             </div>
-            <button id="open-session" class="button detail-open">Open existing session <span aria-hidden="true">↗</span></button>
+            <button id="open-session" class="button detail-open">Open existing session <span aria-hidden="true">â†—</span></button>
           </div>
           <p id="details-empty" class="details-empty">No sessions to show in this scope.</p>
-          <p class="details-footnote">Movement is illustrative. Lines show parent/subagent relationships, not conversations.</p>
+          <p class="details-footnote">All character actions and speech are illustrative. Lines show parent/subagent relationships, not conversations.</p>
         </aside>
       </div>
 
@@ -326,15 +374,17 @@ function getWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): stri
 
       <div class="bottom-bar">
         <div class="legend-area">
-          <div class="illustration-note">Illustrated motion <span>·</span> Lines link parent &amp; subagent</div>
+          <div class="illustration-note">Actions &amp; speech are illustrative <span>Â·</span> Lines link parent &amp; subagent</div>
           <div class="legend"><span class="legend-title">AGENT STATUS</span><span><i class="legend-dot running"></i> Working</span><span><i class="legend-dot waiting"></i> Needs input</span><span><i class="legend-dot idle"></i> Idle</span><span><i class="legend-dot error"></i> Error</span><span><i class="legend-dot unknown"></i> Unknown</span></div>
         </div>
-        <div class="canvas-hint">Drag to pan <span>•</span> Scroll to zoom</div>
+        <div class="canvas-hint">Drag to pan <span>â€¢</span> Scroll to zoom</div>
       </div>
-      <div class="zoom-controls" aria-label="Zoom controls"><button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button><span id="zoom-label">100%</span><button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button><button id="zoom-fit" title="Fit studio" aria-label="Fit studio">⌗</button></div>
+      <div class="zoom-controls" aria-label="Zoom controls"><button id="zoom-out" title="Zoom out" aria-label="Zoom out">âˆ’</button><span id="zoom-label">100%</span><button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button><button id="zoom-fit" title="Fit studio" aria-label="Fit studio">âŒ—</button></div>
     </section>
   </main>
+  <script nonce="${nonce}" id="sprite-manifests" type="application/json">${JSON.stringify({ fox: foxManifest, rabbit: rabbitManifest, panda: pandaManifest, penguin: penguinManifest, gorilla: gorillaManifest }).replace(/</g, '\\u003c')}</script>
   <script nonce="${nonce}" src="${asset('officeLayout.js')}"></script>
+  <script nonce="${nonce}" src="${asset('spriteAnimation.js')}"></script>
   <script nonce="${nonce}" src="${asset('studio.js')}"></script>
 </body>
 </html>`;

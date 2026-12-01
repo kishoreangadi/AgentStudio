@@ -2142,7 +2142,7 @@ var require_extension = __commonJS({
       if (dest[name] === void 0) dest[name] = [elem];
       else dest[name].push(elem);
     }
-    function parse(header) {
+    function parse2(header) {
       const offers = /* @__PURE__ */ Object.create(null);
       let params = /* @__PURE__ */ Object.create(null);
       let mustUnescape = false;
@@ -2282,7 +2282,7 @@ var require_extension = __commonJS({
         }).join(", ");
       }).join(", ");
     }
-    module2.exports = { format, parse };
+    module2.exports = { format, parse: parse2 };
   }
 });
 
@@ -2296,7 +2296,7 @@ var require_websocket = __commonJS({
     var net = require("net");
     var querystring = require("querystring");
     var tls = require("tls");
-    var { randomBytes, createHash } = require("crypto");
+    var { randomBytes, createHash: createHash2 } = require("crypto");
     var { Duplex, Readable } = require("stream");
     var { URL: URL2 } = require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -2317,7 +2317,7 @@ var require_websocket = __commonJS({
     var {
       EventTarget: { addEventListener, removeEventListener }
     } = require_event_target();
-    var { format, parse } = require_extension();
+    var { format, parse: parse2 } = require_extension();
     var { toBuffer } = require_buffer_util();
     var kAborted = Symbol("kAborted");
     var protocolVersions = [8, 13];
@@ -2993,7 +2993,7 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest = createHash("sha1").update(key + GUID).digest("base64");
+        const digest = createHash2("sha1").update(key + GUID).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -3023,7 +3023,7 @@ var require_websocket = __commonJS({
           }
           let extensions;
           try {
-            extensions = parse(secWebSocketExtensions);
+            extensions = parse2(secWebSocketExtensions);
           } catch (err) {
             const message = "Invalid Sec-WebSocket-Extensions header";
             abortHandshake(websocket, socket, message);
@@ -3331,7 +3331,7 @@ var require_subprotocol = __commonJS({
   "node_modules/ws/lib/subprotocol.js"(exports2, module2) {
     "use strict";
     var { tokenChars } = require_validation();
-    function parse(header) {
+    function parse2(header) {
       const protocols = /* @__PURE__ */ new Set();
       let start = -1;
       let end = -1;
@@ -3367,7 +3367,7 @@ var require_subprotocol = __commonJS({
       protocols.add(protocol);
       return protocols;
     }
-    module2.exports = { parse };
+    module2.exports = { parse: parse2 };
   }
 });
 
@@ -3378,7 +3378,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter = require("events");
     var http = require("http");
     var { Duplex } = require("stream");
-    var { createHash } = require("crypto");
+    var { createHash: createHash2 } = require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate();
     var subprotocol2 = require_subprotocol();
@@ -3688,7 +3688,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING) return abortHandshake(socket, 503);
-        const digest = createHash("sha1").update(key + GUID).digest("base64");
+        const digest = createHash2("sha1").update(key + GUID).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -3783,6 +3783,1441 @@ __export(extension_exports, {
 });
 module.exports = __toCommonJS(extension_exports);
 var vscode = __toESM(require("vscode"));
+
+// media/fox/manifest.json
+var manifest_default = {
+  character: "fox-agent",
+  atlas: {
+    columns: 6,
+    rows: 4,
+    width: 1536,
+    height: 1024,
+    cellWidth: 256,
+    cellHeight: 256
+  },
+  frames: {
+    idle_01: {
+      row: 0,
+      column: 0,
+      x: 0,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    idle_02: {
+      row: 0,
+      column: 1,
+      x: 256,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    idle_03: {
+      row: 0,
+      column: 2,
+      x: 512,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    yawn_01: {
+      row: 0,
+      column: 3,
+      x: 768,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    rest_01: {
+      row: 0,
+      column: 4,
+      x: 1024,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    rest_02: {
+      row: 0,
+      column: 5,
+      x: 1280,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    walk_01: {
+      row: 1,
+      column: 0,
+      x: 0,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_02: {
+      row: 1,
+      column: 1,
+      x: 256,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_03: {
+      row: 1,
+      column: 2,
+      x: 512,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_04: {
+      row: 1,
+      column: 3,
+      x: 768,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_05: {
+      row: 1,
+      column: 4,
+      x: 1024,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_06: {
+      row: 1,
+      column: 5,
+      x: 1280,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    work_01: {
+      row: 2,
+      column: 0,
+      x: 0,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    work_02: {
+      row: 2,
+      column: 1,
+      x: 256,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    talk_01: {
+      row: 2,
+      column: 2,
+      x: 512,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    talk_02: {
+      row: 2,
+      column: 3,
+      x: 768,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    drink_01: {
+      row: 2,
+      column: 4,
+      x: 1024,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    drink_02: {
+      row: 2,
+      column: 5,
+      x: 1280,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    express_surprised: {
+      row: 3,
+      column: 0,
+      x: 0,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    think_01: {
+      row: 3,
+      column: 1,
+      x: 256,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    celebrate_01: {
+      row: 3,
+      column: 2,
+      x: 512,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    complete_01: {
+      row: 3,
+      column: 3,
+      x: 768,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    sleep_01: {
+      row: 3,
+      column: 4,
+      x: 1024,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    sleep_02: {
+      row: 3,
+      column: 5,
+      x: 1280,
+      y: 768,
+      width: 256,
+      height: 256
+    }
+  },
+  animations: {
+    idle: {
+      frames: [
+        "idle_01",
+        "idle_02",
+        "idle_03",
+        "idle_02"
+      ],
+      fps: 3,
+      repeat: -1
+    },
+    walk: {
+      frames: [
+        "walk_01",
+        "walk_02",
+        "walk_03",
+        "walk_04",
+        "walk_05",
+        "walk_06"
+      ],
+      fps: 10,
+      repeat: -1
+    },
+    talk: {
+      frames: [
+        "talk_01",
+        "talk_02"
+      ],
+      fps: 5,
+      repeat: -1
+    },
+    work: {
+      frames: [
+        "work_01",
+        "work_02"
+      ],
+      fps: 6,
+      repeat: -1
+    },
+    drink: {
+      frames: [
+        "drink_01",
+        "drink_02"
+      ],
+      fps: 3,
+      repeat: 0
+    },
+    sleep: {
+      frames: [
+        "sleep_01",
+        "sleep_02"
+      ],
+      fps: 2,
+      repeat: -1
+    },
+    celebrate: {
+      frames: [
+        "express_surprised",
+        "celebrate_01",
+        "complete_01"
+      ],
+      fps: 4,
+      repeat: 0
+    },
+    rest: {
+      frames: [
+        "rest_01",
+        "rest_02"
+      ],
+      fps: 2,
+      repeat: -1
+    },
+    think: {
+      frames: [
+        "think_01"
+      ],
+      fps: 1,
+      repeat: -1
+    }
+  }
+};
+
+// media/gorilla/manifest.json
+var manifest_default2 = {
+  character: "gorilla-agent",
+  atlas: {
+    columns: 6,
+    rows: 4,
+    width: 1536,
+    height: 1024,
+    cellWidth: 256,
+    cellHeight: 256
+  },
+  frames: {
+    idle_01: {
+      row: 0,
+      column: 0,
+      x: 0,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    idle_02: {
+      row: 0,
+      column: 1,
+      x: 256,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    idle_03: {
+      row: 0,
+      column: 2,
+      x: 512,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    yawn_01: {
+      row: 0,
+      column: 3,
+      x: 768,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    rest_01: {
+      row: 0,
+      column: 4,
+      x: 1024,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    rest_02: {
+      row: 0,
+      column: 5,
+      x: 1280,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    walk_01: {
+      row: 1,
+      column: 0,
+      x: 0,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_02: {
+      row: 1,
+      column: 1,
+      x: 256,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_03: {
+      row: 1,
+      column: 2,
+      x: 512,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_04: {
+      row: 1,
+      column: 3,
+      x: 768,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_05: {
+      row: 1,
+      column: 4,
+      x: 1024,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_06: {
+      row: 1,
+      column: 5,
+      x: 1280,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    work_01: {
+      row: 2,
+      column: 0,
+      x: 0,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    work_02: {
+      row: 2,
+      column: 1,
+      x: 256,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    talk_01: {
+      row: 2,
+      column: 2,
+      x: 512,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    talk_02: {
+      row: 2,
+      column: 3,
+      x: 768,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    drink_01: {
+      row: 2,
+      column: 4,
+      x: 1024,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    drink_02: {
+      row: 2,
+      column: 5,
+      x: 1280,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    express_surprised: {
+      row: 3,
+      column: 0,
+      x: 0,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    think_01: {
+      row: 3,
+      column: 1,
+      x: 256,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    celebrate_01: {
+      row: 3,
+      column: 2,
+      x: 512,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    complete_01: {
+      row: 3,
+      column: 3,
+      x: 768,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    sleep_01: {
+      row: 3,
+      column: 4,
+      x: 1024,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    sleep_02: {
+      row: 3,
+      column: 5,
+      x: 1280,
+      y: 768,
+      width: 256,
+      height: 256
+    }
+  },
+  animations: {
+    idle: {
+      frames: [
+        "idle_01",
+        "idle_02",
+        "idle_03",
+        "idle_02"
+      ],
+      fps: 3,
+      repeat: -1
+    },
+    walk: {
+      frames: [
+        "walk_01",
+        "walk_02",
+        "walk_03",
+        "walk_04",
+        "walk_05",
+        "walk_06"
+      ],
+      fps: 10,
+      repeat: -1
+    },
+    talk: {
+      frames: [
+        "talk_01",
+        "talk_02"
+      ],
+      fps: 5,
+      repeat: -1
+    },
+    work: {
+      frames: [
+        "work_01",
+        "work_02"
+      ],
+      fps: 6,
+      repeat: -1
+    },
+    drink: {
+      frames: [
+        "drink_01",
+        "drink_02"
+      ],
+      fps: 3,
+      repeat: 0
+    },
+    sleep: {
+      frames: [
+        "sleep_01",
+        "sleep_02"
+      ],
+      fps: 2,
+      repeat: -1
+    },
+    celebrate: {
+      frames: [
+        "express_surprised",
+        "celebrate_01",
+        "complete_01"
+      ],
+      fps: 4,
+      repeat: 0
+    },
+    rest: {
+      frames: [
+        "rest_01",
+        "rest_02"
+      ],
+      fps: 2,
+      repeat: -1
+    },
+    think: {
+      frames: [
+        "think_01"
+      ],
+      fps: 1,
+      repeat: -1
+    }
+  }
+};
+
+// media/panda/manifest.json
+var manifest_default3 = {
+  character: "panda-agent",
+  atlas: {
+    columns: 6,
+    rows: 4,
+    width: 1536,
+    height: 1024,
+    cellWidth: 256,
+    cellHeight: 256
+  },
+  frames: {
+    idle_01: {
+      row: 0,
+      column: 0,
+      x: 0,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    idle_02: {
+      row: 0,
+      column: 1,
+      x: 256,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    idle_03: {
+      row: 0,
+      column: 2,
+      x: 512,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    yawn_01: {
+      row: 0,
+      column: 3,
+      x: 768,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    rest_01: {
+      row: 0,
+      column: 4,
+      x: 1024,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    rest_02: {
+      row: 0,
+      column: 5,
+      x: 1280,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    walk_01: {
+      row: 1,
+      column: 0,
+      x: 0,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_02: {
+      row: 1,
+      column: 1,
+      x: 256,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_03: {
+      row: 1,
+      column: 2,
+      x: 512,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_04: {
+      row: 1,
+      column: 3,
+      x: 768,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_05: {
+      row: 1,
+      column: 4,
+      x: 1024,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_06: {
+      row: 1,
+      column: 5,
+      x: 1280,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    work_01: {
+      row: 2,
+      column: 0,
+      x: 0,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    work_02: {
+      row: 2,
+      column: 1,
+      x: 256,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    talk_01: {
+      row: 2,
+      column: 2,
+      x: 512,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    talk_02: {
+      row: 2,
+      column: 3,
+      x: 768,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    drink_01: {
+      row: 2,
+      column: 4,
+      x: 1024,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    drink_02: {
+      row: 2,
+      column: 5,
+      x: 1280,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    express_surprised: {
+      row: 3,
+      column: 0,
+      x: 0,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    think_01: {
+      row: 3,
+      column: 1,
+      x: 256,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    celebrate_01: {
+      row: 3,
+      column: 2,
+      x: 512,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    complete_01: {
+      row: 3,
+      column: 3,
+      x: 768,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    sleep_01: {
+      row: 3,
+      column: 4,
+      x: 1024,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    sleep_02: {
+      row: 3,
+      column: 5,
+      x: 1280,
+      y: 768,
+      width: 256,
+      height: 256
+    }
+  },
+  animations: {
+    idle: {
+      frames: [
+        "idle_01",
+        "idle_02",
+        "idle_03",
+        "idle_02"
+      ],
+      fps: 3,
+      repeat: -1
+    },
+    walk: {
+      frames: [
+        "walk_01",
+        "walk_02",
+        "walk_03",
+        "walk_04",
+        "walk_05",
+        "walk_06"
+      ],
+      fps: 10,
+      repeat: -1
+    },
+    talk: {
+      frames: [
+        "talk_01",
+        "talk_02"
+      ],
+      fps: 5,
+      repeat: -1
+    },
+    work: {
+      frames: [
+        "work_01",
+        "work_02"
+      ],
+      fps: 6,
+      repeat: -1
+    },
+    drink: {
+      frames: [
+        "drink_01",
+        "drink_02"
+      ],
+      fps: 3,
+      repeat: 0
+    },
+    sleep: {
+      frames: [
+        "sleep_01",
+        "sleep_02"
+      ],
+      fps: 2,
+      repeat: -1
+    },
+    celebrate: {
+      frames: [
+        "express_surprised",
+        "celebrate_01",
+        "complete_01"
+      ],
+      fps: 4,
+      repeat: 0
+    },
+    rest: {
+      frames: [
+        "rest_01",
+        "rest_02"
+      ],
+      fps: 2,
+      repeat: -1
+    },
+    think: {
+      frames: [
+        "think_01"
+      ],
+      fps: 1,
+      repeat: -1
+    }
+  }
+};
+
+// media/penguin/manifest.json
+var manifest_default4 = {
+  character: "penguin-agent",
+  atlas: {
+    columns: 6,
+    rows: 4,
+    width: 1536,
+    height: 1024,
+    cellWidth: 256,
+    cellHeight: 256
+  },
+  frames: {
+    idle_01: {
+      row: 0,
+      column: 0,
+      x: 0,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    idle_02: {
+      row: 0,
+      column: 1,
+      x: 256,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    idle_03: {
+      row: 0,
+      column: 2,
+      x: 512,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    yawn_01: {
+      row: 0,
+      column: 3,
+      x: 768,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    rest_01: {
+      row: 0,
+      column: 4,
+      x: 1024,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    rest_02: {
+      row: 0,
+      column: 5,
+      x: 1280,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    walk_01: {
+      row: 1,
+      column: 0,
+      x: 0,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_02: {
+      row: 1,
+      column: 1,
+      x: 256,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_03: {
+      row: 1,
+      column: 2,
+      x: 512,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_04: {
+      row: 1,
+      column: 3,
+      x: 768,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_05: {
+      row: 1,
+      column: 4,
+      x: 1024,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_06: {
+      row: 1,
+      column: 5,
+      x: 1280,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    work_01: {
+      row: 2,
+      column: 0,
+      x: 0,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    work_02: {
+      row: 2,
+      column: 1,
+      x: 256,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    talk_01: {
+      row: 2,
+      column: 2,
+      x: 512,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    talk_02: {
+      row: 2,
+      column: 3,
+      x: 768,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    drink_01: {
+      row: 2,
+      column: 4,
+      x: 1024,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    drink_02: {
+      row: 2,
+      column: 5,
+      x: 1280,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    express_surprised: {
+      row: 3,
+      column: 0,
+      x: 0,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    think_01: {
+      row: 3,
+      column: 1,
+      x: 256,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    celebrate_01: {
+      row: 3,
+      column: 2,
+      x: 512,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    complete_01: {
+      row: 3,
+      column: 3,
+      x: 768,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    sleep_01: {
+      row: 3,
+      column: 4,
+      x: 1024,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    sleep_02: {
+      row: 3,
+      column: 5,
+      x: 1280,
+      y: 768,
+      width: 256,
+      height: 256
+    }
+  },
+  animations: {
+    idle: {
+      frames: [
+        "idle_01",
+        "idle_02",
+        "idle_03",
+        "idle_02"
+      ],
+      fps: 3,
+      repeat: -1
+    },
+    walk: {
+      frames: [
+        "walk_01",
+        "walk_02",
+        "walk_03",
+        "walk_04",
+        "walk_05",
+        "walk_06"
+      ],
+      fps: 10,
+      repeat: -1
+    },
+    talk: {
+      frames: [
+        "talk_01",
+        "talk_02"
+      ],
+      fps: 5,
+      repeat: -1
+    },
+    work: {
+      frames: [
+        "work_01",
+        "work_02"
+      ],
+      fps: 6,
+      repeat: -1
+    },
+    drink: {
+      frames: [
+        "drink_01",
+        "drink_02"
+      ],
+      fps: 3,
+      repeat: 0
+    },
+    sleep: {
+      frames: [
+        "sleep_01",
+        "sleep_02"
+      ],
+      fps: 2,
+      repeat: -1
+    },
+    celebrate: {
+      frames: [
+        "express_surprised",
+        "celebrate_01",
+        "complete_01"
+      ],
+      fps: 4,
+      repeat: 0
+    },
+    rest: {
+      frames: [
+        "rest_01",
+        "rest_02"
+      ],
+      fps: 2,
+      repeat: -1
+    },
+    think: {
+      frames: [
+        "think_01"
+      ],
+      fps: 1,
+      repeat: -1
+    }
+  }
+};
+
+// media/rabbit/manifest.json
+var manifest_default5 = {
+  character: "rabbit-agent",
+  atlas: {
+    columns: 6,
+    rows: 4,
+    width: 1536,
+    height: 1024,
+    cellWidth: 256,
+    cellHeight: 256
+  },
+  frames: {
+    idle_01: {
+      row: 0,
+      column: 0,
+      x: 0,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    idle_02: {
+      row: 0,
+      column: 1,
+      x: 256,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    idle_03: {
+      row: 0,
+      column: 2,
+      x: 512,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    yawn_01: {
+      row: 0,
+      column: 3,
+      x: 768,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    rest_01: {
+      row: 0,
+      column: 4,
+      x: 1024,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    rest_02: {
+      row: 0,
+      column: 5,
+      x: 1280,
+      y: 0,
+      width: 256,
+      height: 256
+    },
+    walk_01: {
+      row: 1,
+      column: 0,
+      x: 0,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_02: {
+      row: 1,
+      column: 1,
+      x: 256,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_03: {
+      row: 1,
+      column: 2,
+      x: 512,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_04: {
+      row: 1,
+      column: 3,
+      x: 768,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_05: {
+      row: 1,
+      column: 4,
+      x: 1024,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    walk_06: {
+      row: 1,
+      column: 5,
+      x: 1280,
+      y: 256,
+      width: 256,
+      height: 256
+    },
+    work_01: {
+      row: 2,
+      column: 0,
+      x: 0,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    work_02: {
+      row: 2,
+      column: 1,
+      x: 256,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    talk_01: {
+      row: 2,
+      column: 2,
+      x: 512,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    talk_02: {
+      row: 2,
+      column: 3,
+      x: 768,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    drink_01: {
+      row: 2,
+      column: 4,
+      x: 1024,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    drink_02: {
+      row: 2,
+      column: 5,
+      x: 1280,
+      y: 512,
+      width: 256,
+      height: 256
+    },
+    express_surprised: {
+      row: 3,
+      column: 0,
+      x: 0,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    think_01: {
+      row: 3,
+      column: 1,
+      x: 256,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    celebrate_01: {
+      row: 3,
+      column: 2,
+      x: 512,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    complete_01: {
+      row: 3,
+      column: 3,
+      x: 768,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    sleep_01: {
+      row: 3,
+      column: 4,
+      x: 1024,
+      y: 768,
+      width: 256,
+      height: 256
+    },
+    sleep_02: {
+      row: 3,
+      column: 5,
+      x: 1280,
+      y: 768,
+      width: 256,
+      height: 256
+    }
+  },
+  animations: {
+    idle: {
+      frames: [
+        "idle_01",
+        "idle_02",
+        "idle_03",
+        "idle_02"
+      ],
+      fps: 3,
+      repeat: -1
+    },
+    walk: {
+      frames: [
+        "walk_01",
+        "walk_02",
+        "walk_03",
+        "walk_04",
+        "walk_05",
+        "walk_06"
+      ],
+      fps: 10,
+      repeat: -1
+    },
+    talk: {
+      frames: [
+        "talk_01",
+        "talk_02"
+      ],
+      fps: 5,
+      repeat: -1
+    },
+    work: {
+      frames: [
+        "work_01",
+        "work_02"
+      ],
+      fps: 6,
+      repeat: -1
+    },
+    drink: {
+      frames: [
+        "drink_01",
+        "drink_02"
+      ],
+      fps: 3,
+      repeat: 0
+    },
+    sleep: {
+      frames: [
+        "sleep_01",
+        "sleep_02"
+      ],
+      fps: 2,
+      repeat: -1
+    },
+    celebrate: {
+      frames: [
+        "express_surprised",
+        "celebrate_01",
+        "complete_01"
+      ],
+      fps: 4,
+      repeat: 0
+    },
+    rest: {
+      frames: [
+        "rest_01",
+        "rest_02"
+      ],
+      fps: 2,
+      repeat: -1
+    },
+    think: {
+      frames: [
+        "think_01"
+      ],
+      fps: 1,
+      repeat: -1
+    }
+  }
+};
 
 // src/agentHost.ts
 var import_node_child_process = require("node:child_process");
@@ -5289,10 +6724,20 @@ var AhpClient = class {
 };
 
 // src/agentHost.ts
+function studioWorkspace(directory) {
+  const resolved = path.resolve(directory);
+  const key = process.platform === "win32" ? resolved.toLowerCase() : resolved;
+  return {
+    id: `workspace:${(0, import_node_crypto.createHash)("sha256").update(key).digest("hex")}`,
+    name: safeText(path.basename(resolved), 100) ?? path.parse(resolved).root,
+    directory: resolved
+  };
+}
 var execFileAsync = (0, import_node_util.promisify)(import_node_child_process.execFile);
 var MAX_CATALOG_ENTRIES = 1e3;
 var MAX_CATALOG_PAGES = 10;
 var MAX_SESSIONS = 40;
+var MAX_SESSION_READS = 4;
 var MAX_CHATS = 80;
 var HOST_READ_BUDGET_MS = 15e3;
 function isRecord(value) {
@@ -5501,6 +6946,9 @@ function projectName(session) {
 function isChatState(value) {
   return typeof value === "object" && value !== null && "turns" in value && Array.isArray(value.turns) && "resource" in value && typeof value.resource === "string" && "status" in value && typeof value.status === "number";
 }
+function isSessionState(value) {
+  return typeof value === "object" && value !== null && "chats" in value && Array.isArray(value.chats);
+}
 function chatActivity(chat) {
   const activity = safeText(chat.activity);
   if (activity) return activity;
@@ -5530,6 +6978,17 @@ async function chatSnapshot(client, uri) {
     await client.unsubscribe(uri);
   }
 }
+async function sessionSnapshot(client, uri) {
+  const { result } = await client.subscribe(uri);
+  try {
+    if (!result.snapshot || !isSessionState(result.snapshot.state)) {
+      throw new Error("Agent host did not return a session snapshot.");
+    }
+    return result.snapshot.state;
+  } finally {
+    await client.unsubscribe(uri);
+  }
+}
 async function readHost(endpoint, workspaces, all) {
   const client = await connect(endpoint);
   const warnings = [];
@@ -5550,7 +7009,21 @@ async function readHost(endpoint, workspaces, all) {
     if (cursor || catalogTruncated) warnings.push(
       pages >= MAX_CATALOG_PAGES || sessions.length >= MAX_CATALOG_ENTRIES || catalogTruncated ? "The agent host session catalog reached its page or entry limit; additional sessions were not loaded." : "The agent host session catalog was only partially loaded before the time limit."
     );
-    const visible = sessions.filter((session) => !(session.status & SessionStatus.IsArchived) && (all || matchesWorkspace(session, workspaces)));
+    const availableWorkspaces = /* @__PURE__ */ new Map();
+    const unarchived = sessions.filter((session) => !(session.status & SessionStatus.IsArchived));
+    for (const session of unarchived) {
+      for (const directory of session.workingDirectories ?? []) {
+        let localPath;
+        try {
+          localPath = (0, import_node_url.fileURLToPath)(directory);
+        } catch {
+          continue;
+        }
+        const workspace2 = studioWorkspace(localPath);
+        availableWorkspaces.set(workspace2.id, workspace2);
+      }
+    }
+    const visible = unarchived.filter((session) => all || matchesWorkspace(session, workspaces));
     visible.sort((a, b) => {
       const rank = (status) => status === "input" ? 0 : status === "running" ? 1 : status === "error" ? 2 : 3;
       return rank(statusFromBits(a.status)) - rank(statusFromBits(b.status)) || b.modifiedAt.localeCompare(a.modifiedAt);
@@ -5559,7 +7032,24 @@ async function readHost(endpoint, workspaces, all) {
     const agents = [];
     let chatCount = 0;
     let incomplete = false;
-    for (const session of visible.slice(0, MAX_SESSIONS)) {
+    const selected = visible.slice(0, MAX_SESSIONS);
+    const sessionReads = [];
+    const startSessionRead = (index) => {
+      if (index >= selected.length) return;
+      if (import_node_perf_hooks.performance.now() >= deadline) {
+        incomplete = true;
+        sessionReads[index] = Promise.resolve(void 0);
+        return;
+      }
+      sessionReads[index] = sessionSnapshot(client, selected[index].resource).catch(() => {
+        incomplete = true;
+        return void 0;
+      });
+    };
+    for (let index = 0; index < MAX_SESSION_READS && index < selected.length; index++) startSessionRead(index);
+    for (const [index, session] of selected.entries()) {
+      const fullSession = await sessionReads[index];
+      startSessionRead(index + MAX_SESSION_READS);
       const id = `${endpoint.instanceId}:${session.resource}`;
       const root = {
         id,
@@ -5593,9 +7083,11 @@ async function readHost(endpoint, workspaces, all) {
           return void 0;
         }
       };
-      const summaries = session.chats ?? [];
-      const primary = summaries.find((chat) => chat.resource === session.defaultChat) ?? summaries[0];
+      const summaries = fullSession?.chats ?? session.chats ?? [];
+      const defaultChat = fullSession?.defaultChat ?? session.defaultChat;
+      const primary = summaries.find((chat) => chat.resource === defaultChat) ?? summaries[0];
       const ordered = [...summaries].sort((a, b) => Number(b.resource === primary?.resource) - Number(a.resource === primary?.resource));
+      const summariesByUri = new Map(summaries.map((summary) => [summary.resource, summary]));
       const children = /* @__PURE__ */ new Map();
       const visited = /* @__PURE__ */ new Set();
       const readBackground = async (chat, parentUri, ancestors) => {
@@ -5621,6 +7113,7 @@ async function readHost(endpoint, workspaces, all) {
             children.set(work.chat, {
               name: safeText(work.label) ?? "Subagent",
               chat: child,
+              summary: summariesByUri.get(work.chat),
               parentUri,
               inferred: false
             });
@@ -5638,34 +7131,48 @@ async function readHost(endpoint, workspaces, all) {
           break;
         }
         const chat = await readChat(summary.resource);
-        if (!chat) continue;
-        if (!root.activity && (summary.resource === primary?.resource || statusFromBits(chat.status) === "running")) {
-          root.activity = chatActivity(chat);
-        }
-        if (chat.origin?.kind === "tool" && chat.interactivity !== "hidden" && (statusFromBits(chat.status) === "running" || statusFromBits(chat.status) === "input")) {
-          if (!children.has(chat.resource)) {
-            children.set(chat.resource, { name: safeText(chat.title) ?? "Subagent", chat, inferred: true });
+        const origin = chat?.origin ?? summary.origin;
+        const status = statusFromBits(chat?.status ?? summary.status);
+        const interactivity = chat?.interactivity ?? summary.interactivity;
+        if (summary.resource !== primary?.resource && origin?.kind === "tool" && interactivity !== "hidden" && (status === "running" || status === "input")) {
+          if (!children.has(summary.resource)) {
+            children.set(summary.resource, {
+              name: safeText(chat?.title) ?? safeText(summary.title) ?? "Subagent",
+              chat,
+              summary,
+              parentUri: origin.chat,
+              inferred: true
+            });
           }
+        }
+        if (!chat) continue;
+        if (!root.activity && (summary.resource === primary?.resource || status === "running")) {
+          root.activity = chatActivity(chat);
         }
         await readBackground(chat, children.has(chat.resource) ? chat.resource : void 0, /* @__PURE__ */ new Set());
       }
       for (const [uri, child] of children) {
+        const parentSummary = child.parentUri ? summariesByUri.get(child.parentUri) : void 0;
+        const parentChat = child.parentUri ? cache.get(child.parentUri) : void 0;
+        const parentOrigin = parentChat?.origin ?? parentSummary?.origin;
+        const sessionParent = !child.parentUri || child.parentUri === primary?.resource || parentSummary && parentSummary.interactivity !== "hidden" && parentChat?.interactivity !== "hidden" && parentOrigin !== void 0 && parentOrigin.kind !== "tool";
+        const parentId = sessionParent ? id : child.parentUri && children.has(child.parentUri) ? `${id}:${child.parentUri}` : void 0;
         agents.push({
           id: `${id}:${uri}`,
           sessionResource: session.resource,
           title: child.name,
           kind: "subagent",
-          status: child.chat ? statusFromBits(child.chat.status) : "unknown",
+          status: statusFromBits(child.chat?.status ?? child.summary?.status),
           activity: child.chat ? chatActivity(child.chat) : void 0,
           project: root.project,
           provider: root.provider,
           modifiedAt: child.chat?.modifiedAt ?? session.modifiedAt,
-          parentId: child.parentUri ? `${id}:${child.parentUri}` : id
+          parentId
         });
       }
     }
     if (incomplete) warnings.push("Some chat details or subagents could not be loaded; session status may be incomplete.");
-    return { agents, warnings };
+    return { agents, workspaces: [...availableWorkspaces.values()], warnings };
   } finally {
     await client.shutdown();
   }
@@ -5674,17 +7181,26 @@ async function collectStudioSnapshot(cli, workspaces, all) {
   const discovery = await discover(cli);
   const results = await Promise.allSettled(discovery.endpoints.map((endpoint) => readHost(endpoint, workspaces, all)));
   const agents = [];
+  const availableWorkspaces = /* @__PURE__ */ new Map();
   const warnings = [];
   if (discovery.invalid) warnings.push(`${discovery.invalid} unsupported or non-local agent host endpoint(s) were skipped.`);
   for (const result of results) {
     if (result.status === "fulfilled") {
       agents.push(...result.value.agents);
+      for (const workspace2 of result.value.workspaces) availableWorkspaces.set(workspace2.id, workspace2);
       warnings.push(...result.value.warnings);
     } else {
       warnings.push("A local agent host could not be read. Its sessions are not shown.");
     }
   }
-  return { agents, warnings, hostCount: discovery.endpoints.length, refreshedAt: (/* @__PURE__ */ new Date()).toISOString(), scope: all || !workspaces.length ? "all" : "workspace" };
+  return {
+    agents,
+    workspaces: [...availableWorkspaces.values()].sort((a, b) => a.name.localeCompare(b.name) || a.directory.localeCompare(b.directory)),
+    warnings,
+    hostCount: discovery.endpoints.length,
+    refreshedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    scope: all || !workspaces.length ? "all" : "workspace"
+  };
 }
 
 // src/extension.ts
@@ -5720,12 +7236,35 @@ function activate(context) {
     let inFlight = false;
     let pending = false;
     let revision = 0;
-    let allWorkspaces = workspaceFolders().length === 0;
+    let selectedScope = workspaceFolders().length ? "current" : "all";
+    let discoveredWorkspaces = [];
+    let knownWorkspaces = /* @__PURE__ */ new Map();
     let knownSessions = /* @__PURE__ */ new Set();
     const post = (message) => {
       if (!disposed) {
         void currentPanel.webview.postMessage(message);
       }
+    };
+    const postScope = () => {
+      const selectedWorkspace = knownWorkspaces.get(selectedScope);
+      const available = [...discoveredWorkspaces, ...workspaceFolders().map(studioWorkspace)];
+      if (selectedWorkspace) available.push(selectedWorkspace);
+      knownWorkspaces = new Map(available.map((workspace2) => [workspace2.id, workspace2]));
+      const workspaces = [...knownWorkspaces.values()].sort((a, b) => a.name.localeCompare(b.name) || a.directory.localeCompare(b.directory));
+      const names = /* @__PURE__ */ new Map();
+      for (const workspace2 of workspaces) names.set(workspace2.name, (names.get(workspace2.name) ?? 0) + 1);
+      post({
+        type: "scope",
+        selected: selectedScope,
+        options: [
+          { id: "current", label: "This workspace", disabled: workspaceFolders().length === 0 },
+          { id: "all", label: "All workspaces" },
+          ...workspaces.map((workspace2) => ({
+            id: workspace2.id,
+            label: (names.get(workspace2.name) ?? 0) > 1 ? workspace2.directory : workspace2.name
+          }))
+        ]
+      });
     };
     const refresh = async () => {
       if (disposed || paused) {
@@ -5739,12 +7278,24 @@ function activate(context) {
       const currentRevision = revision;
       try {
         const cli = resolveAgentCli(vscode.env.appRoot, process.execPath);
-        const snapshot = await collectStudioSnapshot(
+        let folders = selectedScope === "all" ? [] : workspaceFolders();
+        if (selectedScope !== "current" && selectedScope !== "all") {
+          const workspace2 = knownWorkspaces.get(selectedScope);
+          if (!workspace2) {
+            output.appendLine("The selected workspace is no longer available.");
+            post({ type: "error", message: "The selected workspace is no longer available. Choose another workspace or refresh." });
+            return;
+          }
+          folders = [workspace2.directory];
+        }
+        const { workspaces, ...snapshot } = await collectStudioSnapshot(
           cli,
-          workspaceFolders(),
-          allWorkspaces
+          folders,
+          selectedScope === "all"
         );
         if (!disposed && !paused && currentRevision === revision) {
+          discoveredWorkspaces = workspaces;
+          postScope();
           knownSessions = new Set(snapshot.agents.map((agent) => agent.sessionResource));
           post({ type: "snapshot", snapshot });
         }
@@ -5778,7 +7329,7 @@ function activate(context) {
       switch (data.type) {
         case "ready":
           started = true;
-          post({ type: "scope", all: allWorkspaces, hasWorkspace: workspaceFolders().length > 0 });
+          postScope();
           post({ type: "paused", paused });
           void refresh();
           break;
@@ -5799,14 +7350,19 @@ function activate(context) {
           }
           break;
         case "scope":
-          if (typeof data.all === "boolean" && workspaceFolders().length > 0) {
-            allWorkspaces = data.all;
-            revision++;
-            knownSessions.clear();
-            post({ type: "scope", all: allWorkspaces, hasWorkspace: true });
-            if (!paused) {
-              void refresh();
-            }
+          if (typeof data.scope !== "string") break;
+          if (data.scope === "current" && workspaceFolders().length === 0 || data.scope !== "current" && data.scope !== "all" && !knownWorkspaces.has(data.scope)) {
+            void vscode.window.showWarningMessage("This workspace is no longer available. Refresh Agent Studio.");
+            postScope();
+            break;
+          }
+          if (data.scope === selectedScope) break;
+          selectedScope = data.scope;
+          revision++;
+          knownSessions.clear();
+          postScope();
+          if (!paused) {
+            void refresh();
           }
           break;
         case "openAgents":
@@ -5852,12 +7408,10 @@ function activate(context) {
     });
     const workspaceChange = vscode.workspace.onDidChangeWorkspaceFolders(() => {
       const hasWorkspace = workspaceFolders().length > 0;
-      if (!hasWorkspace) {
-        allWorkspaces = true;
-      }
+      if (!hasWorkspace && selectedScope === "current") selectedScope = "all";
       revision++;
       knownSessions.clear();
-      post({ type: "scope", all: allWorkspaces, hasWorkspace });
+      postScope();
       if (started && !paused) {
         void refresh();
       }
@@ -5893,7 +7447,7 @@ function getWebviewHtml(webview, extensionUri) {
   <link rel="stylesheet" href="${asset("studio.css")}">
   <title>Agent Studio</title>
 </head>
-<body data-fox="${asset("fox.svg")}" data-rabbit="${asset("rabbit.svg")}" data-panda="${asset("panda.svg")}" data-penguin="${asset("penguin.svg")}" data-desk="${asset("desk.svg")}">
+<body data-fox-frames="${asset("fox/webp")}" data-rabbit-frames="${asset("rabbit/webp")}" data-panda-frames="${asset("panda/webp")}" data-penguin-frames="${asset("penguin/webp")}" data-gorilla-frames="${asset("gorilla/webp")}" data-desk="${asset("desk.svg")}">
   <main class="app">
     <header class="topbar">
       <div class="brand">
@@ -5904,7 +7458,10 @@ function getWebviewHtml(webview, extensionUri) {
       <div class="connection" id="connection"><span class="live-dot"></span><span id="connection-label">Connecting</span></div>
       <p class="header-description">A live view of your existing agents</p>
       <div class="header-actions">
-        <button id="scope" class="button subtle" title="Switch between this workspace and all local workspaces">This workspace</button>
+        <select id="scope" class="button workspace-select" aria-label="Workspace" title="Choose a workspace to view">
+          <option value="current">This workspace</option>
+          <option value="all">All workspaces</option>
+        </select>
         <button id="pause" class="button icon-button" title="Pause visual updates (does not pause agents)" aria-label="Pause visual updates">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12M13 4v12"/></svg>
         </button>
@@ -5953,7 +7510,7 @@ function getWebviewHtml(webview, extensionUri) {
 
       <div id="notice" class="notice" role="status" hidden></div>
       <div id="empty" class="empty-card" hidden>
-        <div class="empty-symbol" aria-hidden="true">\u2726</div>
+        <div class="empty-symbol" aria-hidden="true">\xE2\u0153\xA6</div>
         <h2 id="empty-title">No existing sessions yet</h2>
         <p id="empty-description">Agent Studio watches the agents already running in VS Code. Open Agents to get started.</p>
         <button id="empty-open" class="button primary">Open Agents</button>
@@ -5964,7 +7521,7 @@ function getWebviewHtml(webview, extensionUri) {
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12M7 3v14"/></svg> Details <span id="details-count">0</span>
         </button>
         <aside id="details-panel" class="details-panel" aria-label="Agent details" hidden>
-          <div class="details-header"><div><h2>Agent details</h2><p id="details-subtitle">Existing local sessions</p></div><button id="details-close" class="close-button" aria-label="Close details">\xD7</button></div>
+          <div class="details-header"><div><h2>Agent details</h2><p id="details-subtitle">Existing local sessions</p></div><button id="details-close" class="close-button" aria-label="Close details">\xC3\u2014</button></div>
           <div id="agent-list" class="agent-list"></div>
           <div id="selected-details" class="selected-details" hidden>
             <div class="detail-heading">SELECTED AGENT</div>
@@ -5976,10 +7533,10 @@ function getWebviewHtml(webview, extensionUri) {
               <div class="detail-heading">RELATED AGENTS</div>
               <div id="team-list" class="team-list"></div>
             </div>
-            <button id="open-session" class="button detail-open">Open existing session <span aria-hidden="true">\u2197</span></button>
+            <button id="open-session" class="button detail-open">Open existing session <span aria-hidden="true">\xE2\u2020\u2014</span></button>
           </div>
           <p id="details-empty" class="details-empty">No sessions to show in this scope.</p>
-          <p class="details-footnote">Movement is illustrative. Lines show parent/subagent relationships, not conversations.</p>
+          <p class="details-footnote">All character actions and speech are illustrative. Lines show parent/subagent relationships, not conversations.</p>
         </aside>
       </div>
 
@@ -5994,15 +7551,17 @@ function getWebviewHtml(webview, extensionUri) {
 
       <div class="bottom-bar">
         <div class="legend-area">
-          <div class="illustration-note">Illustrated motion <span>\xB7</span> Lines link parent &amp; subagent</div>
+          <div class="illustration-note">Actions &amp; speech are illustrative <span>\xC2\xB7</span> Lines link parent &amp; subagent</div>
           <div class="legend"><span class="legend-title">AGENT STATUS</span><span><i class="legend-dot running"></i> Working</span><span><i class="legend-dot waiting"></i> Needs input</span><span><i class="legend-dot idle"></i> Idle</span><span><i class="legend-dot error"></i> Error</span><span><i class="legend-dot unknown"></i> Unknown</span></div>
         </div>
-        <div class="canvas-hint">Drag to pan <span>\u2022</span> Scroll to zoom</div>
+        <div class="canvas-hint">Drag to pan <span>\xE2\u20AC\xA2</span> Scroll to zoom</div>
       </div>
-      <div class="zoom-controls" aria-label="Zoom controls"><button id="zoom-out" title="Zoom out" aria-label="Zoom out">\u2212</button><span id="zoom-label">100%</span><button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button><button id="zoom-fit" title="Fit studio" aria-label="Fit studio">\u2317</button></div>
+      <div class="zoom-controls" aria-label="Zoom controls"><button id="zoom-out" title="Zoom out" aria-label="Zoom out">\xE2\u02C6\u2019</button><span id="zoom-label">100%</span><button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button><button id="zoom-fit" title="Fit studio" aria-label="Fit studio">\xE2\u0152\u2014</button></div>
     </section>
   </main>
+  <script nonce="${nonce}" id="sprite-manifests" type="application/json">${JSON.stringify({ fox: manifest_default, rabbit: manifest_default5, panda: manifest_default3, penguin: manifest_default4, gorilla: manifest_default2 }).replace(/</g, "\\u003c")}</script>
   <script nonce="${nonce}" src="${asset("officeLayout.js")}"></script>
+  <script nonce="${nonce}" src="${asset("spriteAnimation.js")}"></script>
   <script nonce="${nonce}" src="${asset("studio.js")}"></script>
 </body>
 </html>`;

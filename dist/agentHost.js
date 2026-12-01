@@ -2142,7 +2142,7 @@ var require_extension = __commonJS({
       if (dest[name] === void 0) dest[name] = [elem];
       else dest[name].push(elem);
     }
-    function parse(header) {
+    function parse2(header) {
       const offers = /* @__PURE__ */ Object.create(null);
       let params = /* @__PURE__ */ Object.create(null);
       let mustUnescape = false;
@@ -2282,7 +2282,7 @@ var require_extension = __commonJS({
         }).join(", ");
       }).join(", ");
     }
-    module2.exports = { format, parse };
+    module2.exports = { format, parse: parse2 };
   }
 });
 
@@ -2296,7 +2296,7 @@ var require_websocket = __commonJS({
     var net = require("net");
     var querystring = require("querystring");
     var tls = require("tls");
-    var { randomBytes, createHash } = require("crypto");
+    var { randomBytes, createHash: createHash2 } = require("crypto");
     var { Duplex, Readable } = require("stream");
     var { URL: URL2 } = require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -2317,7 +2317,7 @@ var require_websocket = __commonJS({
     var {
       EventTarget: { addEventListener, removeEventListener }
     } = require_event_target();
-    var { format, parse } = require_extension();
+    var { format, parse: parse2 } = require_extension();
     var { toBuffer } = require_buffer_util();
     var kAborted = Symbol("kAborted");
     var protocolVersions = [8, 13];
@@ -2993,7 +2993,7 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest = createHash("sha1").update(key + GUID).digest("base64");
+        const digest = createHash2("sha1").update(key + GUID).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -3023,7 +3023,7 @@ var require_websocket = __commonJS({
           }
           let extensions;
           try {
-            extensions = parse(secWebSocketExtensions);
+            extensions = parse2(secWebSocketExtensions);
           } catch (err) {
             const message = "Invalid Sec-WebSocket-Extensions header";
             abortHandshake(websocket, socket, message);
@@ -3331,7 +3331,7 @@ var require_subprotocol = __commonJS({
   "node_modules/ws/lib/subprotocol.js"(exports2, module2) {
     "use strict";
     var { tokenChars } = require_validation();
-    function parse(header) {
+    function parse2(header) {
       const protocols = /* @__PURE__ */ new Set();
       let start = -1;
       let end = -1;
@@ -3367,7 +3367,7 @@ var require_subprotocol = __commonJS({
       protocols.add(protocol);
       return protocols;
     }
-    module2.exports = { parse };
+    module2.exports = { parse: parse2 };
   }
 });
 
@@ -3378,7 +3378,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter = require("events");
     var http = require("http");
     var { Duplex } = require("stream");
-    var { createHash } = require("crypto");
+    var { createHash: createHash2 } = require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate();
     var subprotocol2 = require_subprotocol();
@@ -3688,7 +3688,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING) return abortHandshake(socket, 503);
-        const digest = createHash("sha1").update(key + GUID).digest("base64");
+        const digest = createHash2("sha1").update(key + GUID).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -3781,7 +3781,8 @@ __export(agentHost_exports, {
   chatActivity: () => chatActivity,
   collectStudioSnapshot: () => collectStudioSnapshot,
   resolveAgentCli: () => resolveAgentCli,
-  statusFromBits: () => statusFromBits
+  statusFromBits: () => statusFromBits,
+  studioWorkspace: () => studioWorkspace
 });
 module.exports = __toCommonJS(agentHost_exports);
 var import_node_child_process = require("node:child_process");
@@ -5288,10 +5289,20 @@ var AhpClient = class {
 };
 
 // src/agentHost.ts
+function studioWorkspace(directory) {
+  const resolved = path.resolve(directory);
+  const key = process.platform === "win32" ? resolved.toLowerCase() : resolved;
+  return {
+    id: `workspace:${(0, import_node_crypto.createHash)("sha256").update(key).digest("hex")}`,
+    name: safeText(path.basename(resolved), 100) ?? path.parse(resolved).root,
+    directory: resolved
+  };
+}
 var execFileAsync = (0, import_node_util.promisify)(import_node_child_process.execFile);
 var MAX_CATALOG_ENTRIES = 1e3;
 var MAX_CATALOG_PAGES = 10;
 var MAX_SESSIONS = 40;
+var MAX_SESSION_READS = 4;
 var MAX_CHATS = 80;
 var HOST_READ_BUDGET_MS = 15e3;
 function isRecord(value) {
@@ -5500,6 +5511,9 @@ function projectName(session) {
 function isChatState(value) {
   return typeof value === "object" && value !== null && "turns" in value && Array.isArray(value.turns) && "resource" in value && typeof value.resource === "string" && "status" in value && typeof value.status === "number";
 }
+function isSessionState(value) {
+  return typeof value === "object" && value !== null && "chats" in value && Array.isArray(value.chats);
+}
 function chatActivity(chat) {
   const activity = safeText(chat.activity);
   if (activity) return activity;
@@ -5529,6 +5543,17 @@ async function chatSnapshot(client, uri) {
     await client.unsubscribe(uri);
   }
 }
+async function sessionSnapshot(client, uri) {
+  const { result } = await client.subscribe(uri);
+  try {
+    if (!result.snapshot || !isSessionState(result.snapshot.state)) {
+      throw new Error("Agent host did not return a session snapshot.");
+    }
+    return result.snapshot.state;
+  } finally {
+    await client.unsubscribe(uri);
+  }
+}
 async function readHost(endpoint, workspaces, all) {
   const client = await connect(endpoint);
   const warnings = [];
@@ -5549,7 +5574,21 @@ async function readHost(endpoint, workspaces, all) {
     if (cursor || catalogTruncated) warnings.push(
       pages >= MAX_CATALOG_PAGES || sessions.length >= MAX_CATALOG_ENTRIES || catalogTruncated ? "The agent host session catalog reached its page or entry limit; additional sessions were not loaded." : "The agent host session catalog was only partially loaded before the time limit."
     );
-    const visible = sessions.filter((session) => !(session.status & SessionStatus.IsArchived) && (all || matchesWorkspace(session, workspaces)));
+    const availableWorkspaces = /* @__PURE__ */ new Map();
+    const unarchived = sessions.filter((session) => !(session.status & SessionStatus.IsArchived));
+    for (const session of unarchived) {
+      for (const directory of session.workingDirectories ?? []) {
+        let localPath;
+        try {
+          localPath = (0, import_node_url.fileURLToPath)(directory);
+        } catch {
+          continue;
+        }
+        const workspace = studioWorkspace(localPath);
+        availableWorkspaces.set(workspace.id, workspace);
+      }
+    }
+    const visible = unarchived.filter((session) => all || matchesWorkspace(session, workspaces));
     visible.sort((a, b) => {
       const rank = (status) => status === "input" ? 0 : status === "running" ? 1 : status === "error" ? 2 : 3;
       return rank(statusFromBits(a.status)) - rank(statusFromBits(b.status)) || b.modifiedAt.localeCompare(a.modifiedAt);
@@ -5558,7 +5597,24 @@ async function readHost(endpoint, workspaces, all) {
     const agents = [];
     let chatCount = 0;
     let incomplete = false;
-    for (const session of visible.slice(0, MAX_SESSIONS)) {
+    const selected = visible.slice(0, MAX_SESSIONS);
+    const sessionReads = [];
+    const startSessionRead = (index) => {
+      if (index >= selected.length) return;
+      if (import_node_perf_hooks.performance.now() >= deadline) {
+        incomplete = true;
+        sessionReads[index] = Promise.resolve(void 0);
+        return;
+      }
+      sessionReads[index] = sessionSnapshot(client, selected[index].resource).catch(() => {
+        incomplete = true;
+        return void 0;
+      });
+    };
+    for (let index = 0; index < MAX_SESSION_READS && index < selected.length; index++) startSessionRead(index);
+    for (const [index, session] of selected.entries()) {
+      const fullSession = await sessionReads[index];
+      startSessionRead(index + MAX_SESSION_READS);
       const id = `${endpoint.instanceId}:${session.resource}`;
       const root = {
         id,
@@ -5592,9 +5648,11 @@ async function readHost(endpoint, workspaces, all) {
           return void 0;
         }
       };
-      const summaries = session.chats ?? [];
-      const primary = summaries.find((chat) => chat.resource === session.defaultChat) ?? summaries[0];
+      const summaries = fullSession?.chats ?? session.chats ?? [];
+      const defaultChat = fullSession?.defaultChat ?? session.defaultChat;
+      const primary = summaries.find((chat) => chat.resource === defaultChat) ?? summaries[0];
       const ordered = [...summaries].sort((a, b) => Number(b.resource === primary?.resource) - Number(a.resource === primary?.resource));
+      const summariesByUri = new Map(summaries.map((summary) => [summary.resource, summary]));
       const children = /* @__PURE__ */ new Map();
       const visited = /* @__PURE__ */ new Set();
       const readBackground = async (chat, parentUri, ancestors) => {
@@ -5620,6 +5678,7 @@ async function readHost(endpoint, workspaces, all) {
             children.set(work.chat, {
               name: safeText(work.label) ?? "Subagent",
               chat: child,
+              summary: summariesByUri.get(work.chat),
               parentUri,
               inferred: false
             });
@@ -5637,34 +5696,48 @@ async function readHost(endpoint, workspaces, all) {
           break;
         }
         const chat = await readChat(summary.resource);
-        if (!chat) continue;
-        if (!root.activity && (summary.resource === primary?.resource || statusFromBits(chat.status) === "running")) {
-          root.activity = chatActivity(chat);
-        }
-        if (chat.origin?.kind === "tool" && chat.interactivity !== "hidden" && (statusFromBits(chat.status) === "running" || statusFromBits(chat.status) === "input")) {
-          if (!children.has(chat.resource)) {
-            children.set(chat.resource, { name: safeText(chat.title) ?? "Subagent", chat, inferred: true });
+        const origin = chat?.origin ?? summary.origin;
+        const status = statusFromBits(chat?.status ?? summary.status);
+        const interactivity = chat?.interactivity ?? summary.interactivity;
+        if (summary.resource !== primary?.resource && origin?.kind === "tool" && interactivity !== "hidden" && (status === "running" || status === "input")) {
+          if (!children.has(summary.resource)) {
+            children.set(summary.resource, {
+              name: safeText(chat?.title) ?? safeText(summary.title) ?? "Subagent",
+              chat,
+              summary,
+              parentUri: origin.chat,
+              inferred: true
+            });
           }
+        }
+        if (!chat) continue;
+        if (!root.activity && (summary.resource === primary?.resource || status === "running")) {
+          root.activity = chatActivity(chat);
         }
         await readBackground(chat, children.has(chat.resource) ? chat.resource : void 0, /* @__PURE__ */ new Set());
       }
       for (const [uri, child] of children) {
+        const parentSummary = child.parentUri ? summariesByUri.get(child.parentUri) : void 0;
+        const parentChat = child.parentUri ? cache.get(child.parentUri) : void 0;
+        const parentOrigin = parentChat?.origin ?? parentSummary?.origin;
+        const sessionParent = !child.parentUri || child.parentUri === primary?.resource || parentSummary && parentSummary.interactivity !== "hidden" && parentChat?.interactivity !== "hidden" && parentOrigin !== void 0 && parentOrigin.kind !== "tool";
+        const parentId = sessionParent ? id : child.parentUri && children.has(child.parentUri) ? `${id}:${child.parentUri}` : void 0;
         agents.push({
           id: `${id}:${uri}`,
           sessionResource: session.resource,
           title: child.name,
           kind: "subagent",
-          status: child.chat ? statusFromBits(child.chat.status) : "unknown",
+          status: statusFromBits(child.chat?.status ?? child.summary?.status),
           activity: child.chat ? chatActivity(child.chat) : void 0,
           project: root.project,
           provider: root.provider,
           modifiedAt: child.chat?.modifiedAt ?? session.modifiedAt,
-          parentId: child.parentUri ? `${id}:${child.parentUri}` : id
+          parentId
         });
       }
     }
     if (incomplete) warnings.push("Some chat details or subagents could not be loaded; session status may be incomplete.");
-    return { agents, warnings };
+    return { agents, workspaces: [...availableWorkspaces.values()], warnings };
   } finally {
     await client.shutdown();
   }
@@ -5673,23 +5746,33 @@ async function collectStudioSnapshot(cli, workspaces, all) {
   const discovery = await discover(cli);
   const results = await Promise.allSettled(discovery.endpoints.map((endpoint) => readHost(endpoint, workspaces, all)));
   const agents = [];
+  const availableWorkspaces = /* @__PURE__ */ new Map();
   const warnings = [];
   if (discovery.invalid) warnings.push(`${discovery.invalid} unsupported or non-local agent host endpoint(s) were skipped.`);
   for (const result of results) {
     if (result.status === "fulfilled") {
       agents.push(...result.value.agents);
+      for (const workspace of result.value.workspaces) availableWorkspaces.set(workspace.id, workspace);
       warnings.push(...result.value.warnings);
     } else {
       warnings.push("A local agent host could not be read. Its sessions are not shown.");
     }
   }
-  return { agents, warnings, hostCount: discovery.endpoints.length, refreshedAt: (/* @__PURE__ */ new Date()).toISOString(), scope: all || !workspaces.length ? "all" : "workspace" };
+  return {
+    agents,
+    workspaces: [...availableWorkspaces.values()].sort((a, b) => a.name.localeCompare(b.name) || a.directory.localeCompare(b.directory)),
+    warnings,
+    hostCount: discovery.endpoints.length,
+    refreshedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    scope: all || !workspaces.length ? "all" : "workspace"
+  };
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   chatActivity,
   collectStudioSnapshot,
   resolveAgentCli,
-  statusFromBits
+  statusFromBits,
+  studioWorkspace
 });
 //# sourceMappingURL=agentHost.js.map

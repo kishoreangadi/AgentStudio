@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { Agent } from 'node:http';
 import { createConnection } from 'node:net';
@@ -10,7 +10,8 @@ import { promisify } from 'node:util';
 import WebSocket, { type RawData } from 'ws';
 import {
   BackgroundWorkKind, ResponsePartKind, SessionStatus, SUPPORTED_PROTOCOL_VERSIONS,
-  ToolCallStatus, type ChatState, type SessionSummary, type Snapshot
+  ToolCallStatus, type ChatState, type SessionChatSummary, type SessionState,
+  type SessionSummary, type Snapshot
 } from '@microsoft/agent-host-protocol';
 import { AhpClient, type AhpTransport, type JsonRpcMessage, type TransportFrame } from '@microsoft/agent-host-protocol/client';
 
@@ -30,10 +31,27 @@ export interface StudioAgent {
 
 export interface StudioSnapshot {
   agents: StudioAgent[];
+  workspaces: StudioWorkspace[];
   warnings: string[];
   hostCount: number;
   refreshedAt: string;
   scope: 'workspace' | 'all';
+}
+
+export interface StudioWorkspace {
+  id: string;
+  name: string;
+  directory: string;
+}
+
+export function studioWorkspace(directory: string): StudioWorkspace {
+  const resolved = path.resolve(directory);
+  const key = process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  return {
+    id: `workspace:${createHash('sha256').update(key).digest('hex')}`,
+    name: safeText(path.basename(resolved), 100) ?? path.parse(resolved).root,
+    directory: resolved
+  };
 }
 
 type EndpointAddress = { type: 'socket'; path: string } | { type: 'tcp'; host: string; port: number };
@@ -47,6 +65,7 @@ const execFileAsync = promisify(execFile);
 const MAX_CATALOG_ENTRIES = 1_000;
 const MAX_CATALOG_PAGES = 10;
 const MAX_SESSIONS = 40;
+const MAX_SESSION_READS = 4;
 const MAX_CHATS = 80;
 const HOST_READ_BUDGET_MS = 15_000;
 
@@ -260,6 +279,10 @@ function isChatState(value: Snapshot['state']): value is ChatState {
     'resource' in value && typeof value.resource === 'string' && 'status' in value && typeof value.status === 'number';
 }
 
+function isSessionState(value: Snapshot['state']): value is SessionState {
+  return typeof value === 'object' && value !== null && 'chats' in value && Array.isArray(value.chats);
+}
+
 export function chatActivity(chat: ChatState): string | undefined {
   const activity = safeText(chat.activity);
   if (activity) return activity;
@@ -287,7 +310,21 @@ async function chatSnapshot(client: AhpClient, uri: string): Promise<ChatState> 
   }
 }
 
-async function readHost(endpoint: Endpoint, workspaces: readonly string[], all: boolean): Promise<{ agents: StudioAgent[]; warnings: string[] }> {
+async function sessionSnapshot(client: AhpClient, uri: string): Promise<SessionState> {
+  const { result } = await client.subscribe(uri);
+  try {
+    if (!result.snapshot || !isSessionState(result.snapshot.state)) {
+      throw new Error('Agent host did not return a session snapshot.');
+    }
+    return result.snapshot.state;
+  } finally {
+    await client.unsubscribe(uri);
+  }
+}
+
+async function readHost(endpoint: Endpoint, workspaces: readonly string[], all: boolean): Promise<{
+  agents: StudioAgent[]; workspaces: StudioWorkspace[]; warnings: string[];
+}> {
   const client = await connect(endpoint);
   const warnings: string[] = [];
   const deadline = performance.now() + HOST_READ_BUDGET_MS;
@@ -309,8 +346,17 @@ async function readHost(endpoint: Endpoint, workspaces: readonly string[], all: 
         ? 'The agent host session catalog reached its page or entry limit; additional sessions were not loaded.'
         : 'The agent host session catalog was only partially loaded before the time limit.'
     );
-    const visible = sessions.filter(session => !(session.status & SessionStatus.IsArchived) &&
-      (all || matchesWorkspace(session, workspaces)));
+    const availableWorkspaces = new Map<string, StudioWorkspace>();
+    const unarchived = sessions.filter(session => !(session.status & SessionStatus.IsArchived));
+    for (const session of unarchived) {
+      for (const directory of session.workingDirectories ?? []) {
+        let localPath: string;
+        try { localPath = fileURLToPath(directory); } catch { continue; }
+        const workspace = studioWorkspace(localPath);
+        availableWorkspaces.set(workspace.id, workspace);
+      }
+    }
+    const visible = unarchived.filter(session => all || matchesWorkspace(session, workspaces));
     visible.sort((a, b) => {
       const rank = (status: AgentStatus): number => status === 'input' ? 0 : status === 'running' ? 1 : status === 'error' ? 2 : 3;
       return rank(statusFromBits(a.status)) - rank(statusFromBits(b.status)) || b.modifiedAt.localeCompare(a.modifiedAt);
@@ -319,7 +365,24 @@ async function readHost(endpoint: Endpoint, workspaces: readonly string[], all: 
     const agents: StudioAgent[] = [];
     let chatCount = 0;
     let incomplete = false;
-    for (const session of visible.slice(0, MAX_SESSIONS)) {
+    const selected = visible.slice(0, MAX_SESSIONS);
+    const sessionReads: Promise<SessionState | undefined>[] = [];
+    const startSessionRead = (index: number): void => {
+      if (index >= selected.length) return;
+      if (performance.now() >= deadline) {
+        incomplete = true;
+        sessionReads[index] = Promise.resolve(undefined);
+        return;
+      }
+      sessionReads[index] = sessionSnapshot(client, selected[index].resource).catch(() => {
+        incomplete = true;
+        return undefined;
+      });
+    };
+    for (let index = 0; index < MAX_SESSION_READS && index < selected.length; index++) startSessionRead(index);
+    for (const [index, session] of selected.entries()) {
+      const fullSession = await sessionReads[index];
+      startSessionRead(index + MAX_SESSION_READS);
       const id = `${endpoint.instanceId}:${session.resource}`;
       const root: StudioAgent = {
         id, sessionResource: session.resource, title: safeText(session.title) ?? 'Untitled session',
@@ -345,12 +408,14 @@ async function readHost(endpoint: Endpoint, workspaces: readonly string[], all: 
           return undefined;
         }
       };
-      const summaries = session.chats ?? [];
-      const primary = summaries.find(chat => chat.resource === session.defaultChat) ?? summaries[0];
+      const summaries: SessionChatSummary[] = fullSession?.chats ?? session.chats ?? [];
+      const defaultChat = fullSession?.defaultChat ?? session.defaultChat;
+      const primary = summaries.find(chat => chat.resource === defaultChat) ?? summaries[0];
       const ordered = [...summaries].sort((a, b) =>
         Number(b.resource === primary?.resource) - Number(a.resource === primary?.resource));
+      const summariesByUri = new Map(summaries.map(summary => [summary.resource, summary]));
       const children = new Map<string, {
-        name: string; chat?: ChatState; parentUri?: string; inferred: boolean;
+        name: string; chat?: ChatState; summary?: SessionChatSummary; parentUri?: string; inferred: boolean;
       }>();
       const visited = new Set<string>();
       const readBackground = async (chat: ChatState, parentUri: string | undefined, ancestors: Set<string>): Promise<void> => {
@@ -371,7 +436,8 @@ async function readHost(endpoint: Endpoint, workspaces: readonly string[], all: 
           const existing = children.get(work.chat);
           if (!existing) {
             children.set(work.chat, {
-              name: safeText(work.label) ?? 'Subagent', chat: child, parentUri, inferred: false
+              name: safeText(work.label) ?? 'Subagent', chat: child, summary: summariesByUri.get(work.chat),
+              parentUri, inferred: false
             });
           } else if (existing.inferred) {
             existing.parentUri = parentUri;
@@ -387,30 +453,44 @@ async function readHost(endpoint: Endpoint, workspaces: readonly string[], all: 
           break;
         }
         const chat = await readChat(summary.resource);
-        if (!chat) continue;
-        if (!root.activity && (summary.resource === primary?.resource || statusFromBits(chat.status) === 'running')) {
-          root.activity = chatActivity(chat);
-        }
-        if (chat.origin?.kind === 'tool' && chat.interactivity !== 'hidden' &&
-            (statusFromBits(chat.status) === 'running' || statusFromBits(chat.status) === 'input')) {
-          if (!children.has(chat.resource)) {
-            children.set(chat.resource, { name: safeText(chat.title) ?? 'Subagent', chat, inferred: true });
+        const origin = chat?.origin ?? summary.origin;
+        const status = statusFromBits(chat?.status ?? summary.status);
+        const interactivity = chat?.interactivity ?? summary.interactivity;
+        if (summary.resource !== primary?.resource && origin?.kind === 'tool' && interactivity !== 'hidden' &&
+            (status === 'running' || status === 'input')) {
+          if (!children.has(summary.resource)) {
+            children.set(summary.resource, {
+              name: safeText(chat?.title) ?? safeText(summary.title) ?? 'Subagent',
+              chat, summary, parentUri: origin.chat, inferred: true
+            });
           }
+        }
+        if (!chat) continue;
+        if (!root.activity && (summary.resource === primary?.resource || status === 'running')) {
+          root.activity = chatActivity(chat);
         }
         await readBackground(chat, children.has(chat.resource) ? chat.resource : undefined, new Set());
       }
       for (const [uri, child] of children) {
+        const parentSummary = child.parentUri ? summariesByUri.get(child.parentUri) : undefined;
+        const parentChat = child.parentUri ? cache.get(child.parentUri) : undefined;
+        const parentOrigin = parentChat?.origin ?? parentSummary?.origin;
+        const sessionParent = !child.parentUri || child.parentUri === primary?.resource ||
+          (parentSummary && parentSummary.interactivity !== 'hidden' && parentChat?.interactivity !== 'hidden' &&
+            parentOrigin !== undefined && parentOrigin.kind !== 'tool');
+        const parentId = sessionParent ? id :
+          child.parentUri && children.has(child.parentUri) ? `${id}:${child.parentUri}` : undefined;
         agents.push({
           id: `${id}:${uri}`, sessionResource: session.resource, title: child.name, kind: 'subagent',
-          status: child.chat ? statusFromBits(child.chat.status) : 'unknown',
+          status: statusFromBits(child.chat?.status ?? child.summary?.status),
           activity: child.chat ? chatActivity(child.chat) : undefined,
           project: root.project, provider: root.provider, modifiedAt: child.chat?.modifiedAt ?? session.modifiedAt,
-          parentId: child.parentUri ? `${id}:${child.parentUri}` : id
+          parentId
         });
       }
     }
     if (incomplete) warnings.push('Some chat details or subagents could not be loaded; session status may be incomplete.');
-    return { agents, warnings };
+    return { agents, workspaces: [...availableWorkspaces.values()], warnings };
   } finally {
     await client.shutdown();
   }
@@ -420,15 +500,21 @@ export async function collectStudioSnapshot(cli: string, workspaces: readonly st
   const discovery = await discover(cli);
   const results = await Promise.allSettled(discovery.endpoints.map(endpoint => readHost(endpoint, workspaces, all)));
   const agents: StudioAgent[] = [];
+  const availableWorkspaces = new Map<string, StudioWorkspace>();
   const warnings: string[] = [];
   if (discovery.invalid) warnings.push(`${discovery.invalid} unsupported or non-local agent host endpoint(s) were skipped.`);
   for (const result of results) {
     if (result.status === 'fulfilled') {
       agents.push(...result.value.agents);
+      for (const workspace of result.value.workspaces) availableWorkspaces.set(workspace.id, workspace);
       warnings.push(...result.value.warnings);
     } else {
       warnings.push('A local agent host could not be read. Its sessions are not shown.');
     }
   }
-  return { agents, warnings, hostCount: discovery.endpoints.length, refreshedAt: new Date().toISOString(), scope: all || !workspaces.length ? 'all' : 'workspace' };
+  return {
+    agents, workspaces: [...availableWorkspaces.values()].sort((a, b) => a.name.localeCompare(b.name) || a.directory.localeCompare(b.directory)),
+    warnings, hostCount: discovery.endpoints.length, refreshedAt: new Date().toISOString(),
+    scope: all || !workspaces.length ? 'all' : 'workspace'
+  };
 }

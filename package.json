@@ -2,7 +2,7 @@
   "name": "agent-workflow-studio",
   "displayName": "Agent Studio",
   "description": "A visual, read-only view of your existing VS Code agent sessions.",
-  "version": "0.3.0",
+  "version": "0.3.6",
   "publisher": "local-agent-studio",
   "engines": {
     "vscode": "^1.146.0"
@@ -29,7 +29,7 @@
     "compile": "tsc -p . && esbuild src/extension.ts src/agentHost.ts --bundle --platform=node --format=cjs --external:vscode --outdir=dist --sourcemap",
     "watch": "esbuild src/extension.ts src/agentHost.ts --bundle --platform=node --format=cjs --external:vscode --outdir=dist --sourcemap --watch",
     "test": "npm run compile && node --test tests/*.test.cjs",
-    "check:web": "node --check media/officeLayout.js && node --check media/studio.js",
+    "check:web": "node --check media/officeLayout.js && node --check media/spriteAnimation.js && node --check media/studio.js",
     "vscode:prepublish": "npm run compile",
     "package": "vsce package --allow-missing-repository"
   },

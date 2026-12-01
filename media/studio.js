@@ -1,7 +1,10 @@
 (() => {
   const vscode = acquireVsCodeApi();
   const { layoutOffice } = window.AgentStudioLayout;
+  const { spritePose } = window.AgentStudioSprites;
   const byId = (id) => document.getElementById(id);
+  const manifests = JSON.parse(byId('sprite-manifests').textContent);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const svgNamespace = 'http://www.w3.org/2000/svg';
   const elements = {
     viewport: byId('viewport'), world: byId('world'), floor: byId('office-floor'),
@@ -22,10 +25,11 @@
     openSession: byId('open-session'), map: byId('minimap'), mapIsland: byId('map-island'),
     mapMarkers: byId('map-markers'), mapView: byId('map-view'), zoomLabel: byId('zoom-label')
   };
-  const art = [document.body.dataset.fox, document.body.dataset.rabbit, document.body.dataset.panda, document.body.dataset.penguin];
+  const characters = ['fox', 'rabbit', 'panda', 'penguin', 'gorilla'];
+  const frameBases = Object.fromEntries(characters.map((character) => [character, document.body.dataset[`${character}Frames`]]));
   const statusLabels = { running: 'Working', input: 'Needs input', idle: 'Idle', error: 'Error', unknown: 'Status unavailable' };
   const state = {
-    snapshot: null, error: '', paused: false, all: false, hasWorkspace: true,
+    snapshot: null, error: '', spriteError: '', paused: false, scope: 'current', scopeOptions: null,
     selectedId: null, zoom: 1, panX: 0, panY: 0, dragging: null,
     artById: new Map(), stations: new Map(), order: [], layout: layoutOffice([])
   };
@@ -39,7 +43,7 @@
     for (const id of state.artById.keys()) {
       if (!ids.has(id)) state.artById.delete(id);
     }
-    const counts = art.map(() => 0);
+    const counts = characters.map(() => 0);
     for (const index of state.artById.values()) counts[index]++;
     for (const agent of agents) {
       if (!state.artById.has(agent.id)) {
@@ -89,32 +93,70 @@
     dot.className = 'avatar-status';
     const name = document.createElement('span');
     name.className = 'name';
-    label.append(dot, name);
+    const kind = document.createElement('span');
+    kind.className = 'avatar-kind';
+    kind.textContent = 'Subagent';
+    kind.hidden = true;
+    label.append(dot, name, kind);
 
     const entrance = document.createElement('span');
     entrance.className = 'avatar-entrance';
+    const shadow = document.createElement('span');
+    shadow.className = 'avatar-shadow';
     const motion = document.createElement('span');
     motion.className = 'avatar-motion';
+    motion.setAttribute('aria-hidden', 'true');
+    const pose = document.createElement('span');
+    pose.className = 'avatar-pose';
+    const legs = document.createElement('span');
+    legs.className = 'avatar-legs';
+    legs.append(document.createElement('i'), document.createElement('i'));
     const sprite = document.createElement('img');
     sprite.alt = '';
     sprite.draggable = false;
+    const sleepingEyes = document.createElement('span');
+    sleepingEyes.className = 'sleeping-eyes';
+    sleepingEyes.append(document.createElement('i'), document.createElement('i'));
     const hands = document.createElement('span');
     hands.className = 'typing-hands';
     hands.setAttribute('aria-hidden', 'true');
     hands.append(document.createElement('i'), document.createElement('i'));
-    const spark = document.createElement('span');
-    spark.className = 'team-spark';
-    spark.setAttribute('aria-hidden', 'true');
-    spark.textContent = '✦';
-    motion.append(sprite, hands, spark);
-    entrance.append(motion);
+    const coffee = document.createElement('span');
+    coffee.className = 'coffee-cup';
+    const speech = document.createElement('span');
+    speech.className = 'speech-bubble';
+    speech.textContent = 'â€¢â€¢â€¢';
+    const sleep = document.createElement('span');
+    sleep.className = 'sleep-sign';
+    sleep.textContent = 'z z Z';
+    const expression = document.createElement('span');
+    expression.className = 'expression-sign';
+    pose.append(legs, sprite, sleepingEyes, hands, coffee, speech, sleep, expression);
+    motion.append(pose);
+    entrance.append(shadow, motion);
 
     const activity = document.createElement('span');
     activity.className = 'avatar-activity';
     avatar.append(label, entrance, activity);
     node.append(desk, glow, avatar);
     elements.workstations.append(node);
-    return { node, avatar, dot, name, sprite, activity };
+    return { node, avatar, dot, name, kind, sprite, pose, activity, expression, character: 'fox', elapsed: 0, status: null, linked: false };
+  }
+
+  function cycleOffset(id) {
+    let hash = 0;
+    for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    return hash % 16000;
+  }
+
+  function renderSprite(station) {
+    const pose = spritePose(manifests[station.character], station.status, station.linked, station.elapsed, reducedMotion.matches);
+    const source = `${frameBases[station.character]}/${pose.frame}.webp`;
+    if (station.sprite.getAttribute('src') !== source) station.sprite.src = source;
+    const scene = pose.seated ? 'seated' : 'standing';
+    if (station.node.dataset.scene !== scene) station.node.dataset.scene = scene;
+    if (station.node.dataset.pose !== pose.animation) station.node.dataset.pose = pose.animation;
+    station.pose.style.transform = pose.x ? `translateX(${pose.x}px)` : '';
   }
 
   function renderAgents() {
@@ -164,22 +206,26 @@
         state.stations.set(slot.id, station);
       }
       const link = childLinks.get(slot.id);
-      const className = `workstation ${status}${link ? ' linked-child' : ''}${parentIds.has(slot.id) ? ' linked-parent' : ''}`;
+      const artIndex = state.artById.get(slot.id);
+      const linked = Boolean(link || parentIds.has(slot.id));
+      if (station.status !== status || station.linked !== linked) station.elapsed = status === 'running' ? cycleOffset(slot.id) : 0;
+      station.status = status;
+      station.linked = linked;
+      station.character = characters[artIndex];
+      const className = `workstation sprite-character ${status}${agent.kind === 'subagent' ? ' subagent' : ''}${link ? ' linked-child' : ''}${parentIds.has(slot.id) ? ' linked-parent' : ''}`;
       if (station.node.className !== className) station.node.className = className;
       station.node.style.left = `${slot.x}px`;
       station.node.style.top = `${slot.y}px`;
       station.node.style.zIndex = String(Math.round(slot.y));
-      if (link) {
-        const parent = slots.get(link.parentId);
-        station.node.style.setProperty('--meet-x', `${Math.max(-55, Math.min(55, (parent.x - slot.x) * .28))}px`);
-        station.node.style.setProperty('--meet-y', `${Math.max(-24, Math.min(24, (parent.y - slot.y) * .2))}px`);
-      }
       station.avatar.classList.toggle('selected', slot.id === state.selectedId);
-      station.avatar.setAttribute('aria-label', `${agent.title}, ${statusLabels[status]}`);
+      station.avatar.setAttribute('aria-label', `${agent.title}, ${agent.kind === 'subagent' ? 'Subagent, ' : ''}${statusLabels[status]}`);
       station.dot.className = `avatar-status ${status}`;
       station.name.textContent = agent.title;
-      const source = art[state.artById.get(slot.id)];
-      if (station.sprite.getAttribute('src') !== source) station.sprite.src = source;
+      station.kind.hidden = agent.kind !== 'subagent';
+      station.node.dataset.character = String(artIndex);
+      station.node.style.setProperty('--cycle-offset', `${artIndex * -4.5}s`);
+      station.expression.textContent = status === 'error' ? '!' : '?';
+      renderSprite(station);
       station.activity.hidden = !agent.activity;
       station.activity.textContent = agent.activity || '';
 
@@ -208,7 +254,7 @@
       name.textContent = agent.title;
       const meta = document.createElement('span');
       meta.className = 'agent-row-meta';
-      meta.textContent = `${agent.kind === 'subagent' ? 'Subagent' : 'Session'} · ${statusLabels[status]}`;
+      meta.textContent = `${agent.kind === 'subagent' ? 'Subagent' : 'Session'} Â· ${statusLabels[status]}`;
       content.append(name, meta);
       row.append(dot, content);
       row.addEventListener('click', () => selectAgent(agent.id, false));
@@ -226,8 +272,8 @@
       const relationship = selected.kind === 'subagent'
         ? `Subagent${parent ? ` of ${parent.title}` : ''}`
         : 'Session';
-      const location = selected.project ? ` · ${selected.project}` : '';
-      elements.selectedKind.textContent = `${relationship} · ${statusLabels[statusOf(selected)]}${location} · ${selected.provider}`;
+      const location = selected.project ? ` Â· ${selected.project}` : '';
+      elements.selectedKind.textContent = `${relationship} Â· ${statusLabels[statusOf(selected)]}${location} Â· ${selected.provider}`;
       elements.selectedActivity.textContent = selected.activity || 'No activity details were exposed by this agent host.';
 
       const related = [];
@@ -280,9 +326,10 @@
     }
     elements.connection.className = `connection ${variant}`;
     elements.connectionLabel.textContent = label;
-    elements.scope.textContent = state.all ? 'All workspaces' : 'This workspace';
-    elements.scopeCaption.textContent = state.all ? 'ALL WORKSPACES' : 'THIS WORKSPACE';
-    elements.scope.disabled = !state.hasWorkspace || state.paused;
+    const scopeLabel = elements.scope.selectedOptions[0]?.textContent || 'This workspace';
+    elements.scopeCaption.textContent = scopeLabel.toUpperCase();
+    elements.scope.title = `Workspace: ${scopeLabel}`;
+    elements.scope.disabled = state.paused;
     elements.pause.title = state.paused ? 'Resume visual updates' : 'Pause visual updates (does not pause agents)';
     elements.pause.setAttribute('aria-label', elements.pause.title);
     elements.pause.innerHTML = state.paused
@@ -291,7 +338,7 @@
     elements.refresh.disabled = state.paused;
     elements.world.classList.toggle('is-paused', state.paused);
 
-    const warning = state.error || warnings.join(' ');
+    const warning = state.error || state.spriteError || warnings.join(' ');
     elements.notice.hidden = !warning;
     elements.notice.textContent = warning;
     const noAgents = snapshot && snapshot.agents.length === 0;
@@ -310,7 +357,7 @@
     const updated = refreshed && Number.isFinite(refreshed.getTime())
       ? `Updated ${refreshed.toLocaleTimeString()}`
       : 'Existing local sessions';
-    elements.detailsSubtitle.textContent = state.paused ? `Updates paused · ${updated}` : updated;
+    elements.detailsSubtitle.textContent = state.paused ? `Updates paused Â· ${updated}` : updated;
     elements.connection.title = updated;
   }
 
@@ -411,7 +458,7 @@
   byId('empty-open').addEventListener('click', () => vscode.postMessage({ type: 'openAgents' }));
   elements.refresh.addEventListener('click', () => vscode.postMessage({ type: 'refresh' }));
   elements.pause.addEventListener('click', () => vscode.postMessage({ type: 'pause', paused: !state.paused }));
-  elements.scope.addEventListener('click', () => vscode.postMessage({ type: 'scope', all: !state.all }));
+  elements.scope.addEventListener('change', () => vscode.postMessage({ type: 'scope', scope: elements.scope.value }));
   elements.openSession.addEventListener('click', () => {
     const selected = state.snapshot && state.snapshot.agents.find((agent) => agent.id === state.selectedId);
     if (selected) vscode.postMessage({ type: 'openSession', sessionResource: selected.sessionResource });
@@ -459,7 +506,24 @@
     updateTransform();
   });
   window.addEventListener('resize', updateTransform);
+  let lastFrameTime = performance.now();
+  function animateSprites(now) {
+    const delta = Math.max(0, now - lastFrameTime);
+    lastFrameTime = now;
+    if (!state.paused && !document.hidden && !reducedMotion.matches) {
+      for (const station of state.stations.values()) {
+        station.elapsed += delta;
+        renderSprite(station);
+      }
+    }
+    requestAnimationFrame(animateSprites);
+  }
+  reducedMotion.addEventListener('change', () => {
+    lastFrameTime = performance.now();
+    for (const station of state.stations.values()) renderSprite(station);
+  });
   document.addEventListener('visibilitychange', () => {
+    lastFrameTime = performance.now();
     elements.world.classList.toggle('is-hidden', document.hidden);
   });
   window.addEventListener('message', (event) => {
@@ -481,20 +545,42 @@
       renderAgents();
       renderStatus();
     } else if (message.type === 'scope') {
-      if (state.snapshot && state.all !== message.all) {
+      if (state.scope !== message.selected) {
         state.snapshot = null;
         state.selectedId = null;
         state.error = '';
         renderAgents();
       }
-      state.all = message.all;
-      state.hasWorkspace = message.hasWorkspace;
+      state.scope = message.selected;
+      const options = JSON.stringify(message.options);
+      if (state.scopeOptions !== options) {
+        elements.scope.replaceChildren(...message.options.map(item => {
+          const option = document.createElement('option');
+          option.value = item.id;
+          option.textContent = item.label;
+          option.disabled = Boolean(item.disabled);
+          return option;
+        }));
+        state.scopeOptions = options;
+      }
+      elements.scope.value = state.scope;
       renderStatus();
     } else if (message.type === 'paused') {
       state.paused = message.paused;
       renderStatus();
     }
   });
+  for (const character of characters) {
+    for (const frame of Object.keys(manifests[character].frames)) {
+      const image = new Image();
+      image.addEventListener('error', () => {
+        state.spriteError = 'Character animation frames could not be loaded. Reinstall Agent Studio.';
+        renderStatus();
+      }, { once: true });
+      image.src = `${frameBases[character]}/${frame}.webp`;
+    }
+  }
   updateOfficeLayout(state.layout);
+  requestAnimationFrame(animateSprites);
   vscode.postMessage({ type: 'ready' });
 })();

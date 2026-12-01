@@ -29,6 +29,13 @@ class Uri {
 
 test('monitor lifecycle coalesces refreshes and opens only known existing sessions', async () => {
   const workspace = path.resolve('tests', 'workspace');
+  const otherWorkspace = `${workspace}-other`;
+  const duplicateWorkspace = path.resolve('tests', 'another', 'workspace');
+  let catalogItems = [
+    { resource: 'ahp-session:/existing', title: 'Existing task', status: 8, workingDirectories: [pathToFileURL(workspace).href] },
+    { resource: 'ahp-session:/other', title: 'Other task', status: 1, workingDirectories: [pathToFileURL(otherWorkspace).href] },
+    { resource: 'ahp-session:/duplicate', title: 'Duplicate name', status: 1, workingDirectories: [pathToFileURL(duplicateWorkspace).href] }
+  ];
   const methods = [];
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   await new Promise((resolve) => server.once('listening', resolve));
@@ -38,11 +45,11 @@ test('monitor lifecycle coalesces refreshes and opens only known existing sessio
     if (request.id === undefined) return;
     const result = request.method === 'initialize'
       ? { protocolVersion: '1.1.0', serverSeq: 0, snapshots: [] }
-      : { items: [{
-          resource: 'ahp-session:/existing', title: 'Existing task', status: 8,
-          provider: 'fixture', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z',
-          workingDirectories: [pathToFileURL(workspace).href]
-        }] };
+      : request.method === 'subscribe'
+        ? { snapshot: { resource: request.params.channel, state: { chats: [] }, fromSeq: 0 } }
+        : { items: catalogItems.map(item => ({
+            ...item, provider: 'fixture', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z'
+          })) };
     socket.send(JSON.stringify({ jsonrpc: '2.0', id: request.id, result }));
   }));
   const discovery = { endpoints: [{
@@ -71,6 +78,7 @@ test('monitor lifecycle coalesces refreshes and opens only known existing sessio
   const posted = [];
   let onMessage;
   let onDispose;
+  let onWorkspaceChange;
   let reveals = 0;
   const disposable = { dispose() {} };
   const panel = {
@@ -94,7 +102,7 @@ test('monitor lifecycle coalesces refreshes and opens only known existing sessio
     env: { appRoot: path.resolve('vscode-app') },
     workspace: {
       workspaceFolders: [{ uri: { scheme: 'file', fsPath: workspace } }],
-      onDidChangeWorkspaceFolders() { return disposable; }
+      onDidChangeWorkspaceFolders(callback) { onWorkspaceChange = callback; return disposable; }
     },
     window: {
       createOutputChannel() { return { appendLine() {}, dispose() {} }; },
@@ -149,6 +157,14 @@ test('monitor lifecycle coalesces refreshes and opens only known existing sessio
       : path.join(vscode.env.appRoot, 'bin', 'code');
     assert.equal(cliCalls[0], expectedCli);
     assert.equal(posted.filter((message) => message.type === 'snapshot').at(-1).snapshot.agents[0].title, 'Existing task');
+    const scope = posted.filter((message) => message.type === 'scope').at(-1);
+    assert.equal(scope.selected, 'current');
+    assert.ok(scope.options.some((option) => option.id === 'current' && option.label === 'This workspace'));
+    assert.ok(scope.options.some((option) => option.label === workspace));
+    assert.ok(scope.options.some((option) => option.label === duplicateWorkspace));
+    const otherOption = scope.options.find((option) => option.label === path.basename(otherWorkspace));
+    assert.ok(otherOption);
+    assert.equal(posted.filter((message) => message.type === 'snapshot').at(-1).snapshot.workspaces, undefined);
 
     onMessage({ type: 'pause', paused: true });
     onMessage({ type: 'refresh' });
@@ -156,7 +172,7 @@ test('monitor lifecycle coalesces refreshes and opens only known existing sessio
     assert.equal(requests, 2);
     assert.equal(posted.at(-1).paused, true);
 
-    onMessage({ type: 'scope', all: true });
+    onMessage({ type: 'scope', scope: 'all' });
     onMessage({ type: 'pause', paused: false });
     await waitFor(() => posted.some((message) => message.type === 'snapshot' && message.snapshot.scope === 'all'));
     assert.equal(requests, 3);
@@ -170,7 +186,41 @@ test('monitor lifecycle coalesces refreshes and opens only known existing sessio
     assert.equal(commands[0][1].path, '/existing');
     assert.equal(commands[1][0], 'workbench.action.openAgentsWindow');
     assert.equal(warnings.length, 1);
-    assert.ok(methods.every((method) => ['initialize', 'listSessions'].includes(method)));
+    onMessage({ type: 'scope', scope: otherOption.id });
+    await waitFor(() => requests === 4 && posted.filter((message) => message.type === 'snapshot').at(-1).snapshot.agents[0]?.title === 'Other task');
+    assert.deepEqual(posted.filter((message) => message.type === 'snapshot').at(-1).snapshot.agents.map((agent) => agent.title), ['Other task']);
+    assert.equal(posted.filter((message) => message.type === 'scope').at(-1).selected, otherOption.id);
+
+    onMessage({ type: 'scope', scope: 'untrusted-workspace' });
+    assert.equal(requests, 4);
+    assert.equal(warnings.length, 2);
+
+    catalogItems = catalogItems.filter((item) => item.resource !== 'ahp-session:/other');
+    onMessage({ type: 'refresh' });
+    await waitFor(() => posted.filter((message) => message.type === 'snapshot').length === 5);
+    assert.deepEqual(posted.filter((message) => message.type === 'snapshot').at(-1).snapshot.agents, []);
+    assert.equal(posted.filter((message) => message.type === 'scope').at(-1).selected, otherOption.id);
+    assert.ok(posted.filter((message) => message.type === 'scope').at(-1).options.some((option) => option.id === otherOption.id));
+
+    vscode.workspace.workspaceFolders = [];
+    onWorkspaceChange();
+    await waitFor(() => posted.filter((message) => message.type === 'snapshot').length === 6);
+    assert.equal(posted.filter((message) => message.type === 'scope').at(-1).selected, otherOption.id);
+    assert.equal(posted.filter((message) => message.type === 'scope').at(-1).options.find((option) => option.id === 'current').disabled, true);
+    onMessage({ type: 'scope', scope: 'all' });
+    await waitFor(() => posted.filter((message) => message.type === 'snapshot').length === 7);
+    assert.equal(posted.filter((message) => message.type === 'snapshot').at(-1).snapshot.agents.length, 2);
+    onMessage({ type: 'scope', scope: scope.options.find((option) => option.label === duplicateWorkspace).id });
+    await waitFor(() => posted.filter((message) => message.type === 'snapshot').length === 8);
+    assert.deepEqual(posted.filter((message) => message.type === 'snapshot').at(-1).snapshot.agents.map((agent) => agent.title), ['Duplicate name']);
+    onMessage({ type: 'scope', scope: 'all' });
+    onMessage({ type: 'scope', scope: scope.options.find((option) => option.label === workspace).id });
+    onMessage({ type: 'scope', scope: scope.options.find((option) => option.label === duplicateWorkspace).id });
+    await waitFor(() => posted.filter((message) => message.type === 'snapshot').length === 9);
+    assert.equal(requests, 10);
+    assert.equal(maxActiveRequests, 1);
+    assert.deepEqual(posted.filter((message) => message.type === 'snapshot').at(-1).snapshot.agents.map((agent) => agent.title), ['Duplicate name']);
+    assert.ok(methods.every((method) => ['initialize', 'listSessions', 'subscribe', 'unsubscribe'].includes(method)));
   } finally {
     panel.dispose();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

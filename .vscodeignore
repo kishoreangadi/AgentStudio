@@ -7,3 +7,11 @@ tsconfig.json
 *.vsix
 **/*.map
 .gitignore
+media/*/png/**
+media/*/*.png
+media/*/*-atlas.webp
+media/office/**
+media/fox.svg
+media/rabbit.svg
+media/panda.svg
+media/penguin.svg

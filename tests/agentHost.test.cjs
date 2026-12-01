@@ -40,8 +40,11 @@ function chat(resource, extra = {}) {
   return { resource, title: 'Chat', status: 8, modifiedAt: time, turns: [], ...extra };
 }
 
-async function mockHost(sessions, chats, useSocket = false) {
+async function mockHost(sessions, chats, useSocket = false, sessionStates = {}, options = {}) {
   const methods = [];
+  const catalog = new Map();
+  let activeSessionReads = 0;
+  let maxSessionReads = 0;
   const socketPath = process.platform === 'win32'
     ? `\\\\.\\pipe\\agent studio-${randomUUID()}`
     : path.join(os.tmpdir(), `agent studio-${randomUUID()}.sock`);
@@ -68,13 +71,32 @@ async function mockHost(sessions, chats, useSocket = false) {
         result = { protocolVersion: '1.1.0', serverSeq: 0, snapshots: [] };
       } else if (request.method === 'listSessions') {
         result = typeof sessions === 'function' ? sessions(request.params) : { items: sessions };
-      } else if (request.method === 'subscribe' && chats[request.params.channel]) {
-        result = { snapshot: { resource: request.params.channel, state: chats[request.params.channel], fromSeq: 0 } };
+        for (const item of result.items) catalog.set(item.resource, item);
+      } else if (request.method === 'subscribe') {
+        const channel = request.params.channel;
+        const state = Object.prototype.hasOwnProperty.call(sessionStates, channel)
+          ? sessionStates[channel]
+          : chats[channel] ?? (catalog.has(channel) ? {
+            ...catalog.get(channel), lifecycle: 'ready', activeClients: [],
+            chats: catalog.get(channel).chats ?? []
+          } : undefined);
+        if (!state) {
+          socket.send(JSON.stringify({ jsonrpc: '2.0', id: request.id, error: { code: -32601, message: 'Unavailable' } }));
+          return;
+        }
+        result = { snapshot: { resource: channel, state, fromSeq: 0 } };
       } else {
         socket.send(JSON.stringify({ jsonrpc: '2.0', id: request.id, error: { code: -32601, message: 'Unavailable' } }));
         return;
       }
-      socket.send(JSON.stringify({ jsonrpc: '2.0', id: request.id, result }));
+      const reply = JSON.stringify({ jsonrpc: '2.0', id: request.id, result });
+      if (request.method === 'subscribe' && catalog.has(request.params.channel) && options.sessionDelayMs) {
+        activeSessionReads++;
+        maxSessionReads = Math.max(maxSessionReads, activeSessionReads);
+        setTimeout(() => { activeSessionReads--; socket.send(reply); }, options.sessionDelayMs);
+      } else {
+        socket.send(reply);
+      }
     });
   });
   const endpoint = {
@@ -85,6 +107,7 @@ async function mockHost(sessions, chats, useSocket = false) {
   };
   return {
     endpoint, methods,
+    get maxSessionReads() { return maxSessionReads; },
     async close() {
       await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
       if (httpServer) await new Promise((resolve, reject) => httpServer.close((error) => error ? reject(error) : resolve()));
@@ -188,7 +211,8 @@ test('projects real local sessions and exposed subagents using only read request
     assert.ok(!JSON.stringify(snapshot).includes('fixture transcript'));
     assert.ok(!host.methods.some((request) => request.params?.channel === hidden));
     assert.ok(host.methods.every((request) => ['initialize', 'listSessions', 'subscribe', 'unsubscribe'].includes(request.method)));
-    assert.ok(host.methods.filter((request) => request.method === 'subscribe').every((request) => request.params.view.turns === 0));
+    assert.ok(host.methods.filter((request) => request.method === 'subscribe' && request.params.channel.startsWith('ahp-chat:'))
+      .every((request) => request.params.view.turns === 0));
 
     const all = await collectStudioSnapshot('fixture-cli', [workspace], true);
     assert.equal(all.scope, 'all');
@@ -199,9 +223,135 @@ test('projects real local sessions and exposed subagents using only read request
   }
 });
 
+test('discovers active tool-spawned subagents from the full session chat catalog', async () => {
+  const resource = 'ahp-session:/one';
+  const main = 'ahp-chat:/main';
+  const child = 'ahp-chat:/child';
+  const grandchild = 'ahp-chat:/grandchild';
+  const finished = 'ahp-chat:/finished';
+  const activeOrphan = 'ahp-chat:/active-orphan';
+  const hidden = 'ahp-chat:/hidden';
+  const childOrigin = { kind: 'tool', chat: main, toolCallId: 'spawn-child' };
+  const grandchildOrigin = { kind: 'tool', chat: child, toolCallId: 'spawn-grandchild' };
+  const orphanOrigin = { kind: 'tool', chat: finished, toolCallId: 'spawn-orphan' };
+  const sessions = [session(resource, 'Existing session', 8, directory, {
+    defaultChat: main, chats: [{ resource: main, title: 'Main' }]
+  })];
+  const sessionStates = {
+    [resource]: {
+      lifecycle: 'ready', activeClients: [], defaultChat: main,
+      chats: [
+        { resource: main, title: 'Main', status: 8, modifiedAt: time },
+        { resource: child, title: 'Research worker', status: 8, modifiedAt: time, origin: childOrigin, interactivity: 'read-only' },
+        { resource: grandchild, title: 'Nested worker', status: 24, modifiedAt: time, origin: grandchildOrigin, interactivity: 'read-only' },
+        { resource: finished, title: 'Finished worker', status: 1, modifiedAt: time, origin: childOrigin },
+        { resource: activeOrphan, title: 'Orphan worker', status: 8, modifiedAt: time, origin: orphanOrigin },
+        { resource: hidden, title: 'Hidden worker', status: 8, modifiedAt: time, origin: childOrigin, interactivity: 'hidden' }
+      ]
+    }
+  };
+  const chats = {
+    [main]: chat(main),
+    [child]: chat(child, { title: 'Research worker', origin: childOrigin, interactivity: 'read-only', activity: 'Checking files' }),
+    [grandchild]: chat(grandchild, { title: 'Nested worker', origin: grandchildOrigin, interactivity: 'read-only', status: 24 }),
+    [finished]: chat(finished, { title: 'Finished worker', origin: childOrigin, status: 1 }),
+    [activeOrphan]: chat(activeOrphan, { title: 'Orphan worker', origin: orphanOrigin }),
+    [hidden]: chat(hidden, { origin: childOrigin, interactivity: 'hidden' })
+  };
+  const host = await mockHost(sessions, chats, false, sessionStates);
+  discovery = { endpoints: [host.endpoint] };
+  try {
+    const snapshot = await collectStudioSnapshot('fixture-cli', [workspace], false);
+    assert.deepEqual(snapshot.warnings, []);
+    assert.deepEqual(snapshot.agents.map((agent) => [agent.title, agent.kind, agent.status]), [
+      ['Existing session', 'session', 'running'],
+      ['Research worker', 'subagent', 'running'],
+      ['Nested worker', 'subagent', 'input'],
+      ['Orphan worker', 'subagent', 'running']
+    ]);
+    assert.equal(snapshot.agents[1].activity, 'Checking files');
+    assert.equal(snapshot.agents[1].parentId, snapshot.agents[0].id);
+    assert.equal(snapshot.agents[2].parentId, snapshot.agents[1].id);
+    assert.equal(snapshot.agents[3].parentId, undefined);
+    assert.ok(host.methods.some((request) => request.method === 'subscribe' && request.params.channel === resource));
+    assert.ok(!host.methods.some((request) => request.params?.channel === hidden));
+  } finally {
+    await host.close();
+  }
+});
+
+test('discovers workspace choices outside the selected scope and filters a chosen directory', async () => {
+  const archivedDirectory = pathToFileURL(`${workspace}-archived`).href;
+  const secondaryDirectory = pathToFileURL(`${workspace}-secondary`).href;
+  const sessions = [
+    session('ahp-session:/current', 'Current', 1, directory),
+    session('ahp-session:/other', 'Other', 1, otherDirectory, {
+      workingDirectories: [otherDirectory, otherDirectory, secondaryDirectory]
+    }),
+    session('ahp-session:/archived', 'Archived', 65, archivedDirectory),
+    session('ahp-session:/remote', 'Remote', 1, 'vscode-remote://host/project')
+  ];
+  const host = await mockHost(sessions, {});
+  discovery = { endpoints: [host.endpoint] };
+  try {
+    const snapshot = await collectStudioSnapshot('fixture-cli', [workspace], false);
+    assert.deepEqual(snapshot.agents.map((agent) => agent.title), ['Current']);
+    assert.equal(snapshot.workspaces.length, 3);
+    const other = snapshot.workspaces.find((item) => item.directory === `${workspace}-other`);
+    assert.ok(other);
+    assert.ok(!other.id.includes(workspace));
+    const selected = await collectStudioSnapshot('fixture-cli', [other.directory], false);
+    assert.deepEqual(selected.agents.map((agent) => agent.title), ['Other']);
+    assert.equal(selected.workspaces.find((item) => item.directory === other.directory).id, other.id);
+  } finally {
+    await host.close();
+  }
+});
+
+test('preserves reported worker status when session and child snapshots are unavailable', async () => {
+  const resource = 'ahp-session:/one';
+  const main = 'ahp-chat:/main';
+  const worker = 'ahp-chat:/worker';
+  const origin = { kind: 'tool', chat: main, toolCallId: 'spawn-worker' };
+  const sessions = [session(resource, 'Existing session', 8, directory, {
+    defaultChat: main,
+    chats: [
+      { resource: main, title: 'Main', status: 8 },
+      { resource: worker, title: 'Reported worker', status: 8, origin }
+    ]
+  })];
+  const host = await mockHost(sessions, { [main]: chat(main) }, false, { [resource]: null });
+  discovery = { endpoints: [host.endpoint] };
+  try {
+    const snapshot = await collectStudioSnapshot('fixture-cli', [workspace], false);
+    assert.ok(snapshot.warnings.some((warning) => warning.includes('could not be loaded')));
+    assert.deepEqual(snapshot.agents.map((agent) => [agent.title, agent.status]), [
+      ['Existing session', 'running'], ['Reported worker', 'running']
+    ]);
+    assert.equal(snapshot.agents[1].parentId, snapshot.agents[0].id);
+  } finally {
+    await host.close();
+  }
+});
+
+test('reads full sessions concurrently while keeping host requests bounded', async () => {
+  const sessions = Array.from({ length: 10 }, (_, index) =>
+    session(`ahp-session:/${index}`, `Session ${index}`, 1, directory));
+  const host = await mockHost(sessions, {}, false, {}, { sessionDelayMs: 20 });
+  discovery = { endpoints: [host.endpoint] };
+  try {
+    const snapshot = await collectStudioSnapshot('fixture-cli', [workspace], false);
+    assert.deepEqual(snapshot.agents.map((agent) => agent.title), sessions.map((item) => item.title));
+    assert.ok(host.maxSessionReads > 1 && host.maxSessionReads <= 4);
+    assert.deepEqual(snapshot.warnings, []);
+  } finally {
+    await host.close();
+  }
+});
+
 test('reports incomplete chat data and session limits without fabricating activity', async () => {
   const sessions = Array.from({ length: 42 }, (_, index) =>
-    session(`ahp-session:/${index}`, `Session ${index}`, 1, directory, index === 0
+    session(`ahp-session:/${index}`, `Session ${index}`, 1, index === 41 ? otherDirectory : directory, index === 0
       ? { chats: [{ resource: 'ahp-chat:/missing', title: 'Missing' }] }
       : {})
   );
@@ -213,6 +363,7 @@ test('reports incomplete chat data and session limits without fabricating activi
     assert.ok(snapshot.warnings.some((warning) => warning.includes('first 40')));
     assert.ok(snapshot.warnings.some((warning) => warning.includes('could not be loaded')));
     assert.equal(snapshot.agents.find((agent) => agent.title === 'Session 0').activity, undefined);
+    assert.ok(snapshot.workspaces.some((item) => item.directory === `${workspace}-other`));
   } finally {
     await host.close();
   }
@@ -231,7 +382,7 @@ test('bounds subagent discovery when a host reports excessive background work', 
   discovery = { endpoints: [host.endpoint] };
   try {
     const snapshot = await collectStudioSnapshot('fixture-cli', [workspace], false);
-    assert.equal(host.methods.filter((request) => request.method === 'subscribe').length, 80);
+    assert.equal(host.methods.filter((request) => request.method === 'subscribe' && request.params.channel.startsWith('ahp-chat:')).length, 80);
     assert.equal(snapshot.agents.length, 80);
     assert.ok(snapshot.warnings.some((warning) => warning.includes('could not be loaded')));
   } finally {
